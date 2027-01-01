@@ -55,9 +55,18 @@ endif()
 # This list could contain prebuilt libraries, or libraries created by an
 # external build triggered from this build file.
 set(pdf_combiner_bundled_libraries
-  ""
+  "${CMAKE_CURRENT_SOURCE_DIR}/libpdfium.so"
   PARENT_SCOPE
 )
+# Look for PDFium next to the plugin, which is where the application bundle has
+# it, and not in the folder of the sources on the machine that built it.
+set_target_properties(${PLUGIN_NAME} PROPERTIES
+  BUILD_WITH_INSTALL_RPATH ON
+  INSTALL_RPATH "$ORIGIN"
+)
+# The application still has to find it while linking, without recording where.
+target_link_options(${PLUGIN_NAME} INTERFACE
+  "-Wl,-rpath-link,${CMAKE_CURRENT_SOURCE_DIR}")
 
 # === Tests ===
 # These unit tests can be run from a terminal after building the example.

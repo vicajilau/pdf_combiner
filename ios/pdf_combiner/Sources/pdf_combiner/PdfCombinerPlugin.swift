@@ -171,10 +171,10 @@ private extension PdfCombinerPlugin {
                     images.append(image)
                     return nil
                 }
-                guard let fileURL = createFileName(path: outputDirPath, with: pageNumber, format: format),
-                      save(image, to: fileURL, asJpeg: isJpeg, quality: compressionQuality)
+                let filePath = createFileName(path: outputDirPath, with: pageNumber, format: format)
+                guard save(image, to: URL(fileURLWithPath: filePath), asJpeg: isJpeg, quality: compressionQuality)
                 else { return .cannotWriteFile(outputDirPath) }
-                pdfImagesPath.append(fileURL.relativePath)
+                pdfImagesPath.append(filePath)
                 return nil
             }
             if let failure {
@@ -186,12 +186,12 @@ private extension PdfCombinerPlugin {
             guard let image = UIImage.mergeVertically(images: images) else {
                 completionHandler(.failure(PDFCombinerErrors.generatePDFFailed)); return
             }
-            guard let fileURL = createFileName(path: outputDirPath, format: format),
-                  save(image, to: fileURL, asJpeg: isJpeg, quality: compressionQuality)
+            let filePath = createFileName(path: outputDirPath, format: format)
+            guard save(image, to: URL(fileURLWithPath: filePath), asJpeg: isJpeg, quality: compressionQuality)
             else {
                 completionHandler(.failure(PDFCombinerErrors.cannotWriteFile(outputDirPath))); return
             }
-            pdfImagesPath.append(fileURL.relativePath)
+            pdfImagesPath.append(filePath)
         }
         completionHandler(.success(pdfImagesPath))
     }
@@ -280,16 +280,12 @@ private extension PdfCombinerPlugin {
         return (try? data.write(to: url)) != nil
     }
 
-    func createFileName(path: String, with index: Int? = nil, format: String) -> URL? {
-        var basePath = URL(fileURLWithPath: path)
-        guard let index else {
-            basePath.appendPathComponent("image.\(format)")
-            return basePath
-        }
-        
-        let fileName = "image_\(index + 1).\(format)"
-        basePath.appendPathComponent(fileName)
-        return basePath
+    /// Path of an image in the given folder. It is built as a string, as a URL
+    /// would return accented characters decomposed, and the caller would not
+    /// recognize its own folder in the result.
+    func createFileName(path: String, with index: Int? = nil, format: String) -> String {
+        let fileName = index.map { "image_\($0 + 1).\(format)" } ?? "image.\(format)"
+        return (path as NSString).appendingPathComponent(fileName)
     }
     
     func createNewPage(with image: UIImage) -> PDFPage? {

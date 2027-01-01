@@ -21,6 +21,7 @@
 
 ### Images from PDF
 
+* Fixed iOS and macOS failing when the path of the output folder had accented characters.
 * `rescale` with one side set to `0` now keeps the aspect ratio of each page, for example to build thumbnails.
 * `rescale` now takes effect on web. It was ignored there.
 * Pages are rendered on a white background on Android and Linux instead of a transparent one.
@@ -39,6 +40,7 @@
 
 ### Linux and Windows
 
+* Fixed Linux applications not including `libpdfium.so`, so they only worked on the machine that built them.
 * The error of a HEIC image that cannot be read on Linux now says why, for example because the HEVC decoder of libheif is not installed.
 * Updated PDFium from 135.0.7033.0 to 162.0.8244.0.
 * Added the licenses of PDFium and its dependencies in `third_party/pdfium`.
