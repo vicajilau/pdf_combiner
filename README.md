@@ -201,7 +201,7 @@ try {
   print("File saved to: $response");
 
 } catch (e) {
-  // If the error is handled by the plugin, a PdfCombinerException is thrown.
+  // Every failure is thrown as a PdfCombinerException.
   print("Error: $e");
 }
 ```
@@ -232,7 +232,7 @@ try {
   );
   print("File saved to: $response");
 } catch (e) {
-  // If the error is handled by the plugin, a PdfCombinerException is thrown.
+  // Every failure is thrown as a PdfCombinerException.
   print("Error: $e");
 }
 ```
@@ -267,7 +267,7 @@ try {
   print("File saved to: $response");
 
 } catch (e) {
-  // If the error is handled by the plugin, a PdfCombinerException is thrown.
+  // Every failure is thrown as a PdfCombinerException.
   print("Error: $e");
 }
 ```
@@ -302,7 +302,7 @@ try {
   print("File saved to: $response");
 
 } catch (e) {
-  // If the error is handled by the plugin, a PdfCombinerException is thrown.
+  // Every failure is thrown as a PdfCombinerException.
   print("Error: $e");
 }
 ```
@@ -330,7 +330,7 @@ try {
   );
   print("Files generated: $response");
 } catch (e) {
-  // If the error is handled by the plugin, a PdfCombinerException is thrown.
+  // Every failure is thrown as a PdfCombinerException.
   print("Error: $e");
 }
 ```
@@ -366,28 +366,30 @@ try {
   );
   print("Files generated: $response");
 } catch (e) {
-  // If the error is handled by the plugin, a PdfCombinerException is thrown.
+  // Every failure is thrown as a PdfCombinerException.
   print("Error: $e");
 }
 ```
 
 ### PdfCombinerException
 
-When an error occurs during an operation, such as a file not being found, an invalid format, or an internal error in PDF processing, the plugin throws a `PdfCombinerException`.
+Every failure of a `PdfCombiner` method, such as a file not being found, an invalid format, or an internal error in PDF processing, is thrown as a `PdfCombinerException`.
 
 This exception contains:
 
 - `message`: A descriptive message about what went wrong.
-
-You can handle it explicitly if you need more control:
+- `cause`: The original error when there is one, such as a `PlatformException` from the native code. It is `null` when the plugin itself rejects the operation.
 
 ```dart
+import 'package:flutter/services.dart'; // For PlatformException
+
 try {
   // Any PdfCombiner method
 } on PdfCombinerException catch (e) {
   print("Plugin Error: ${e.message}");
-} catch (e) {
-  print("Other Error: $e");
+  if (e.cause case PlatformException(:final code)) {
+    print("Native error code: $code");
+  }
 }
 ```
 
@@ -432,6 +434,8 @@ await PdfCombiner.createImagesFromPDF(
 ```
 
 JPEG images are saved with the `.jpg` extension.
+
+Every failure is now thrown as a `PdfCombinerException`. If you were catching `PlatformException` or `FileSystemException`, catch `PdfCombinerException` instead and read the original error from its `cause`.
 
 ---
 

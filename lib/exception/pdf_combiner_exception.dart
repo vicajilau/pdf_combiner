@@ -10,5 +10,12 @@
 class PdfCombinerException implements Exception {
   final String message;
 
-  PdfCombinerException(this.message);
+  /// The original error, when this exception wraps one thrown by something else,
+  /// such as a `PlatformException` from the native code.
+  final Object? cause;
+
+  PdfCombinerException(this.message, {this.cause});
+
+  @override
+  String toString() => 'PdfCombinerException: $message';
 }
