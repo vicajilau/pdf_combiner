@@ -114,6 +114,7 @@ void main() {
         outputDirPath: outputPath,
         config: const ImageFromPdfConfig(
           rescale: ImageScale(width: 100, height: 0),
+          createOneImage: true,
         ),
       );
       final image = await _decodeImage(result.single);
