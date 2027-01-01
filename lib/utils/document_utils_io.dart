@@ -80,14 +80,18 @@ class DocumentUtils {
       final request = await client
           .getUrl(Uri.parse(url))
           .timeout(const Duration(seconds: 15));
-      final response =
-          await request.close().timeout(const Duration(seconds: 15));
+      final response = await request.close().timeout(
+        const Duration(seconds: 15),
+      );
       if (response.statusCode != 200) {
         throw Exception(
-            'Failed to download: $url (status: ${response.statusCode})');
+          'Failed to download: $url (status: ${response.statusCode})',
+        );
       }
-      final bytes = await response
-          .fold<List<int>>([], (prev, element) => prev..addAll(element));
+      final bytes = await response.fold<List<int>>(
+        [],
+        (prev, element) => prev..addAll(element),
+      );
       return Uint8List.fromList(bytes);
     } finally {
       client.close();

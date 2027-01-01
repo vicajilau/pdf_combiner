@@ -50,10 +50,12 @@ class PdfCombiner {
     final List<MergeInput> mutablePaths = List.from(inputs);
     if (inputs.isEmpty) {
       throw (PdfCombinerException(
-          PdfCombinerMessages.emptyParameterMessage("inputs")));
+        PdfCombinerMessages.emptyParameterMessage("inputs"),
+      ));
     } else if (outputPath.trim().isEmpty) {
       throw (PdfCombinerException(
-          PdfCombinerMessages.emptyParameterMessage("outputPath")));
+        PdfCombinerMessages.emptyParameterMessage("outputPath"),
+      ));
     } else {
       for (int i = 0; i < inputs.length; i++) {
         final input = inputs[i];
@@ -62,12 +64,11 @@ class PdfCombiner {
         final outputPathIsPDF = DocumentUtils.hasPDFExtension(outputPath);
         if (!outputPathIsPDF) {
           throw (PdfCombinerException(
-              PdfCombinerMessages.errorMessageInvalidOutputPath(outputPath)));
+            PdfCombinerMessages.errorMessageInvalidOutputPath(outputPath),
+          ));
         } else if (!isPDF && !isImage) {
           throw PdfCombinerException(
-            PdfCombinerMessages.errorMessageMixed(
-              input.toString(),
-            ),
+            PdfCombinerMessages.errorMessageMixed(input.toString()),
           );
         }
         if (isImage) {
@@ -111,7 +112,8 @@ class PdfCombiner {
   }) async {
     if (inputs.isEmpty) {
       throw PdfCombinerException(
-          PdfCombinerMessages.emptyParameterMessage("inputPaths"));
+        PdfCombinerMessages.emptyParameterMessage("inputPaths"),
+      );
     } else {
       final temporalFilePaths = <String>[];
       try {
@@ -129,31 +131,33 @@ class PdfCombiner {
         final outputPathIsPDF = DocumentUtils.hasPDFExtension(outputPath);
         if (!outputPathIsPDF) {
           throw PdfCombinerException(
-              PdfCombinerMessages.errorMessageInvalidOutputPath(outputPath));
+            PdfCombinerMessages.errorMessageInvalidOutputPath(outputPath),
+          );
         } else if (!success) {
           throw PdfCombinerException(
-              PdfCombinerMessages.errorMessagePDF(failedInputStr));
+            PdfCombinerMessages.errorMessagePDF(failedInputStr),
+          );
         } else {
           final inputPaths = await Future.wait(
-            inputs.map(
-              (input) async {
-                final result = await DocumentUtils.prepareInput(input);
-                switch (input) {
-                  case BytesMergeInput() || UrlMergeInput():
-                    temporalFilePaths.add(result);
-                  case PathMergeInput():
-                    break;
-                }
-                return result;
-              },
-            ),
+            inputs.map((input) async {
+              final result = await DocumentUtils.prepareInput(input);
+              switch (input) {
+                case BytesMergeInput() || UrlMergeInput():
+                  temporalFilePaths.add(result);
+                case PathMergeInput():
+                  break;
+              }
+              return result;
+            }),
           );
 
-          final String? response =
-              await PdfCombinerPlatform.instance.mergeMultiplePDFs(
-            inputs: inputPaths.map((path) => MergeInput.path(path)).toList(),
-            outputPath: outputPath,
-          );
+          final String? response = await PdfCombinerPlatform.instance
+              .mergeMultiplePDFs(
+                inputs: inputPaths
+                    .map((path) => MergeInput.path(path))
+                    .toList(),
+                outputPath: outputPath,
+              );
 
           if (response != null &&
               (response == outputPath || response.startsWith("blob:"))) {
@@ -161,7 +165,8 @@ class PdfCombiner {
           }
 
           final exception = PdfCombinerException(
-              response ?? PdfCombinerMessages.errorMessage);
+            response ?? PdfCombinerMessages.errorMessage,
+          );
           throw exception;
         }
       } catch (e) {
@@ -197,10 +202,12 @@ class PdfCombiner {
     final outputPathIsPDF = DocumentUtils.hasPDFExtension(outputPath);
     if (!outputPathIsPDF) {
       throw PdfCombinerException(
-          PdfCombinerMessages.errorMessageInvalidOutputPath(outputPath));
+        PdfCombinerMessages.errorMessageInvalidOutputPath(outputPath),
+      );
     } else if (inputs.isEmpty) {
       throw PdfCombinerException(
-          PdfCombinerMessages.emptyParameterMessage("inputPaths"));
+        PdfCombinerMessages.emptyParameterMessage("inputPaths"),
+      );
     } else {
       try {
         bool success = true;
@@ -217,34 +224,36 @@ class PdfCombiner {
 
         if (!success) {
           throw PdfCombinerException(
-              PdfCombinerMessages.errorMessageImage(failedInputStr ?? ''));
+            PdfCombinerMessages.errorMessageImage(failedInputStr ?? ''),
+          );
         } else {
           final inputPaths = await Future.wait(
-            inputs.map(
-              (input) async {
-                final result = await DocumentUtils.prepareInput(input);
-                switch (input) {
-                  case BytesMergeInput() || UrlMergeInput():
-                    temportalFilePaths.add(result);
-                  case PathMergeInput():
-                    break;
-                }
-                return result;
-              },
-            ),
+            inputs.map((input) async {
+              final result = await DocumentUtils.prepareInput(input);
+              switch (input) {
+                case BytesMergeInput() || UrlMergeInput():
+                  temportalFilePaths.add(result);
+                case PathMergeInput():
+                  break;
+              }
+              return result;
+            }),
           );
-          final String? response =
-              await PdfCombinerPlatform.instance.createPDFFromMultipleImages(
-            inputs: inputPaths.map((path) => MergeInput.path(path)).toList(),
-            outputPath: outputPath,
-            config: config,
-          );
+          final String? response = await PdfCombinerPlatform.instance
+              .createPDFFromMultipleImages(
+                inputs: inputPaths
+                    .map((path) => MergeInput.path(path))
+                    .toList(),
+                outputPath: outputPath,
+                config: config,
+              );
           if (response != null &&
               (response == outputPath || response.startsWith("blob:"))) {
             return response;
           } else {
             throw PdfCombinerException(
-                response ?? PdfCombinerMessages.errorMessage);
+              response ?? PdfCombinerMessages.errorMessage,
+            );
           }
         }
       } catch (e) {
@@ -300,9 +309,9 @@ class PdfCombiner {
             inputTypeMessage = url;
         }
 
-        throw PdfCombinerException(PdfCombinerMessages.errorMessagePDF(
-          inputTypeMessage,
-        ));
+        throw PdfCombinerException(
+          PdfCombinerMessages.errorMessagePDF(inputTypeMessage),
+        );
       } else {
         final inputPath = await DocumentUtils.prepareInput(input);
         switch (input) {

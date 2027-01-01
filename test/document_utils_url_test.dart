@@ -12,10 +12,25 @@ void main() {
   group('DocumentUtils URL Support', () {
     late HttpServer server;
     late String baseUrl;
-    final pdfBytes = Uint8List.fromList(
-        [0x25, 0x50, 0x44, 0x46, 0x00, 0x01, 0x02]); // PDF magic number
-    final pngBytes = Uint8List.fromList(
-        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]); // PNG magic number
+    final pdfBytes = Uint8List.fromList([
+      0x25,
+      0x50,
+      0x44,
+      0x46,
+      0x00,
+      0x01,
+      0x02,
+    ]); // PDF magic number
+    final pngBytes = Uint8List.fromList([
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+    ]); // PNG magic number
     int requestCount = 0;
 
     setUpAll(() async {
@@ -103,25 +118,29 @@ void main() {
       expect(DocumentUtils.isPDF(input), throwsA(isA<Exception>()));
     });
 
-    test('createImageFromPDF throws error for URL input that is not PDF',
-        () async {
-      final tempDir = await Directory.systemTemp.createTemp('create_img_test_');
-      final url = '$baseUrl/test.png'; // PNG, not a PDF
-      final input = MergeInput.url(url);
+    test(
+      'createImageFromPDF throws error for URL input that is not PDF',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'create_img_test_',
+        );
+        final url = '$baseUrl/test.png'; // PNG, not a PDF
+        final input = MergeInput.url(url);
 
-      expect(
-        () => PdfCombiner.createImageFromPDF(
-          input: input,
-          outputDirPath: tempDir.path,
-        ),
-        throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message.contains(url),
+        expect(
+          () => PdfCombiner.createImageFromPDF(
+            input: input,
+            outputDirPath: tempDir.path,
           ),
-        ),
-      );
+          throwsA(
+            predicate(
+              (e) => e is PdfCombinerException && e.message.contains(url),
+            ),
+          ),
+        );
 
-      await tempDir.delete(recursive: true);
-    });
+        await tempDir.delete(recursive: true);
+      },
+    );
   });
 }

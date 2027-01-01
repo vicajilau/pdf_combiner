@@ -36,8 +36,9 @@ class TestFileHelper {
       final file = File(filePath);
       // Write the asset bytes to a file.
       await file.writeAsBytes(byteData.buffer.asUint8List());
-      filePaths
-          .add(filePath); // Add the file path to the list of prepared files.
+      filePaths.add(
+        filePath,
+      ); // Add the file path to the list of prepared files.
     }
 
     return filePaths;

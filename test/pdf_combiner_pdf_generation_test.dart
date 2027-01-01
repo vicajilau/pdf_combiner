@@ -79,7 +79,8 @@ void main() {
               (e) =>
                   e is PdfCombinerException &&
                   e.message.contains(
-                      'The file is neither a PDF document nor an image or does not exist'),
+                    'The file is neither a PDF document nor an image or does not exist',
+                  ),
             ),
           ),
         );
@@ -115,8 +116,9 @@ void main() {
             predicate(
               (e) =>
                   e is PdfCombinerException &&
-                  e.message
-                      .contains('File is not of PDF type or does not exist'),
+                  e.message.contains(
+                    'File is not of PDF type or does not exist',
+                  ),
             ),
           ),
         );
@@ -204,8 +206,9 @@ void main() {
             predicate(
               (e) =>
                   e is PdfCombinerException &&
-                  e.message
-                      .contains('File is not of PDF type or does not exist'),
+                  e.message.contains(
+                    'File is not of PDF type or does not exist',
+                  ),
             ),
           ),
         );
@@ -269,8 +272,9 @@ void main() {
           0x0A,
         ]);
 
-        final result =
-            await DocumentUtils.prepareInput(MergeInput.bytes(pngBytes));
+        final result = await DocumentUtils.prepareInput(
+          MergeInput.bytes(pngBytes),
+        );
 
         expect(result.startsWith(nonExistentPath), isTrue);
         expect(Directory(nonExistentPath).existsSync(), isTrue);

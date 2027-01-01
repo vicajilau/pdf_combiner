@@ -22,13 +22,15 @@ class PdfCombinerViewModel {
     if (result.isEmpty) return;
     switch (fileType) {
       case MergeInputType.path:
-        selectedFiles +=
-            result.map((file) => MergeInput.path(file.path!)).toList();
+        selectedFiles += result
+            .map((file) => MergeInput.path(file.path!))
+            .toList();
         break;
       case MergeInputType.bytes:
         selectedFiles += await Future.wait(
-          result
-              .map((file) async => MergeInput.bytes(await file.readAsBytes())),
+          result.map(
+            (file) async => MergeInput.bytes(await file.readAsBytes()),
+          ),
         );
         break;
       case MergeInputType.url:
@@ -38,19 +40,18 @@ class PdfCombinerViewModel {
 
   /// Function to pick PDF files from the device
   Future<void> addFilesDragAndDrop(
-      MergeInputType fileType, List<DropItem> files) async {
+    MergeInputType fileType,
+    List<DropItem> files,
+  ) async {
     switch (fileType) {
       case MergeInputType.path:
-        selectedFiles +=
-            files.map((file) => MergeInput.path(file.path)).toList();
+        selectedFiles += files
+            .map((file) => MergeInput.path(file.path))
+            .toList();
         break;
       case MergeInputType.bytes:
         selectedFiles += await Future.wait(
-          files.map(
-            (file) async => MergeInput.bytes(
-              await file.readAsBytes(),
-            ),
-          ),
+          files.map((file) async => MergeInput.bytes(await file.readAsBytes())),
         );
         break;
       case MergeInputType.url:
@@ -135,15 +136,17 @@ class PdfCombinerViewModel {
       return null;
     } else {
       throw UnsupportedError(
-          '_getOutputDirectory() in unsupported platform.'); // Throw an error if the platform is unsupported
+        '_getOutputDirectory() in unsupported platform.',
+      ); // Throw an error if the platform is unsupported
     }
   }
 
   /// Function to copy the output file path to the clipboard
   Future<void> copyOutputToClipboard(int index) async {
     if (outputFiles.isNotEmpty) {
-      await Clipboard.setData(ClipboardData(
-          text: outputFiles[index])); // Copy output path to clipboard
+      await Clipboard.setData(
+        ClipboardData(text: outputFiles[index]),
+      ); // Copy output path to clipboard
     }
   }
 
@@ -151,7 +154,8 @@ class PdfCombinerViewModel {
   Future<void> copySelectedFilesToClipboard(int index) async {
     if (selectedFiles.isNotEmpty) {
       await Clipboard.setData(
-          ClipboardData(text: selectedFiles[index].toString()));
+        ClipboardData(text: selectedFiles[index].toString()),
+      );
     }
   }
 

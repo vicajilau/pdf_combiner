@@ -10,8 +10,10 @@ class ImageScale {
   ///
   /// Asserts that [width] and [height] are non-negative.
   const ImageScale({required this.width, required this.height})
-      : assert(width >= 0 && height >= 0,
-            'width and height must be greater than or equal to 0.');
+    : assert(
+        width >= 0 && height >= 0,
+        'width and height must be greater than or equal to 0.',
+      );
 
   /// Factory constructor for representing the original image without scaling.
   ///
@@ -23,9 +25,6 @@ class ImageScale {
 
   /// Converts the [ImageScale] instance to a JSON-compatible map.
   Map<String, dynamic> toMap() {
-    return {
-      'width': width,
-      'height': height,
-    };
+    return {'width': width, 'height': height};
   }
 }

@@ -12,47 +12,49 @@ void main() {
   group('PdfCombiner  Create PDF From Multiple Images Unit Tests', () {
     PdfCombiner.isMock = true;
 
-    test('createPDFFromMultipleImages - Error handling (empty inputPaths)',
-        () async {
-      MockPdfCombinerPlatform fakePlatform = MockPdfCombinerPlatform();
-      PdfCombinerPlatform.instance = fakePlatform;
+    test(
+      'createPDFFromMultipleImages - Error handling (empty inputPaths)',
+      () async {
+        MockPdfCombinerPlatform fakePlatform = MockPdfCombinerPlatform();
+        PdfCombinerPlatform.instance = fakePlatform;
 
-      expect(
-        () => PdfCombiner.createPDFFromMultipleImages(
-          inputs: [],
-          outputPath: 'output/path.pdf',
-        ),
-        throwsA(
-          predicate(
-            (e) =>
-                e is PdfCombinerException &&
-                e.message == 'The parameter (inputPaths) cannot be empty',
+        expect(
+          () => PdfCombiner.createPDFFromMultipleImages(
+            inputs: [],
+            outputPath: 'output/path.pdf',
           ),
-        ),
-      );
-    });
-
-    test('createPDFFromMultipleImages - Error handling (File is not an image)',
-        () async {
-      MockPdfCombinerPlatformWithError fakePlatform =
-          MockPdfCombinerPlatformWithError();
-      PdfCombinerPlatform.instance = fakePlatform;
-
-      expect(
-        () => PdfCombiner.createPDFFromMultipleImages(
-          inputs: [
-            MergeInput.path('example/assets/image_1.jpeg'),
-            MergeInput.path('example/assets/image_2.png'),
-          ],
-          outputPath: 'output/path.pdf',
-        ),
-        throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
+          throwsA(
+            predicate(
+              (e) =>
+                  e is PdfCombinerException &&
+                  e.message == 'The parameter (inputPaths) cannot be empty',
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
+
+    test(
+      'createPDFFromMultipleImages - Error handling (File is not an image)',
+      () async {
+        MockPdfCombinerPlatformWithError fakePlatform =
+            MockPdfCombinerPlatformWithError();
+        PdfCombinerPlatform.instance = fakePlatform;
+
+        expect(
+          () => PdfCombiner.createPDFFromMultipleImages(
+            inputs: [
+              MergeInput.path('example/assets/image_1.jpeg'),
+              MergeInput.path('example/assets/image_2.png'),
+            ],
+            outputPath: 'output/path.pdf',
+          ),
+          throwsA(
+            predicate((e) => e is PdfCombinerException && e.message == 'error'),
+          ),
+        );
+      },
+    );
 
     test('createPDFFromMultipleImages - success generate PDF', () async {
       MockPdfCombinerPlatform fakePlatform = MockPdfCombinerPlatform();
@@ -87,10 +89,7 @@ void main() {
         ),
         throwsA(
           predicate(
-            (e) =>
-                e is PdfCombinerException &&
-                e.message ==
-                    'The outputPath must have a .pdf format: output/path/pdf_output.jpeg',
+            (e) => e is PdfCombinerException && e.message == 'The outputPath must have a .pdf format: output/path/pdf_output.jpeg',
           ),
         ),
       );
@@ -131,9 +130,7 @@ void main() {
           outputPath: 'output/path.pdf',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });

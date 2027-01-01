@@ -113,16 +113,11 @@ void main() {
 
       expect(
         () => fakePlatformWithError.mergeMultiplePDFs(
-          inputs: [
-            MergeInput.path('path1'),
-            MergeInput.path('path2'),
-          ],
+          inputs: [MergeInput.path('path1'), MergeInput.path('path2')],
           outputPath: 'output/path.pdf',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });
@@ -141,9 +136,7 @@ void main() {
           outputPath: 'output/path.pdf',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });
@@ -183,9 +176,7 @@ void main() {
           outputPath: 'output/path.pdf',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });
