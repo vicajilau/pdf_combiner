@@ -127,10 +127,40 @@ void main() {
       ),
     );
   });
+
+  test('createImagesFromPDF rejects a quality out of range', () async {
+    await expectLater(
+      PdfCombiner.createImagesFromPDF(
+        input: MergeInput.path('file.pdf'),
+        outputDirPath: '/output/path',
+        config: _InvalidQualityConfig(),
+      ),
+      throwsA(
+        isA<PdfCombinerException>().having(
+          (e) => e.message,
+          'message',
+          contains('quality'),
+        ),
+      ),
+    );
+  });
 }
 
 /// Skips the constructor assert, as a release build would.
 class _InvalidMaxPagesConfig extends Fake implements ImageFromPdfConfig {
   @override
   int? get maxPages => 0;
+}
+
+class _InvalidQualityConfig extends Fake implements ImageFromPdfConfig {
+  @override
+  int? get maxPages => null;
+
+  @override
+  ImageFormat get format => _InvalidFormat();
+}
+
+class _InvalidFormat extends Fake implements ImageFormat {
+  @override
+  int get quality => 0;
 }
