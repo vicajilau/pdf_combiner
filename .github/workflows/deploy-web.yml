@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'lib/**'
+      - 'pubspec.yaml'
+      - 'example/lib/**'
+      - 'example/web/**'
+      - 'example/assets/**'
+      - 'example/pubspec.*'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
