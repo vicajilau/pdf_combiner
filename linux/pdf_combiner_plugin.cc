@@ -414,7 +414,7 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
 
     FlValue* max_pages_value = fl_value_lookup_string(args, "maxPages");
     if (max_pages_value && fl_value_get_type(max_pages_value) == FL_VALUE_TYPE_INT) {
-        page_count = std::min(page_count, (int)fl_value_get_int(max_pages_value));
+        page_count = static_cast<int>(std::min<int64_t>(page_count, fl_value_get_int(max_pages_value)));
     }
 
     FlValue* result = fl_value_new_list();
