@@ -14,7 +14,9 @@ browser=""
 cleanup() {
   kill $browser $server 2>/dev/null || true
   wait 2>/dev/null || true
-  rm -rf "$dir"
+  # Chrome's child processes may still be writing its profile for a moment. A
+  # failed cleanup must not change the result of the test.
+  rm -rf "$dir" 2>/dev/null || { sleep 2; rm -rf "$dir" 2>/dev/null; } || true
 }
 trap cleanup EXIT
 
