@@ -79,7 +79,10 @@ private extension PdfCombinerPlugin {
         var sourceDocuments: [PDFDocument] = []
         
         for path in paths {
-            guard let pdfDocument = PDFDocument(url: URL(fileURLWithPath: path)) else { continue }
+            // A password protected document opens, but its pages cannot be copied.
+            guard let pdfDocument = PDFDocument(url: URL(fileURLWithPath: path)), !pdfDocument.isLocked else {
+                completionHandler(.failure(PDFCombinerErrors.cannotReadFile(path))); return
+            }
             sourceDocuments.append(pdfDocument)
 
             for index in 0..<pdfDocument.pageCount {

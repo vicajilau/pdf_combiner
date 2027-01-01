@@ -2,6 +2,8 @@
 
 ### Breaking changes
 
+* Merging now fails if one of the documents cannot be read, on every platform. iOS, macOS, Windows and web used to leave it out without any error.
+* Removed the Fuchsia entry from `pubspec.yaml`, as there was no implementation.
 * Renamed `createImageFromPDF` to `createImagesFromPDF`.
 * Replaced `ImageCompression` and `ImageFromPdfConfig.compression` with `ImageFromPdfConfig.format`. Use `ImageFormat.jpeg(quality: ...)` to get lighter `.jpg` files on every platform; `ImageFormat.png()` is the default. Compression was previously ignored on Android, Linux, Windows and web.
 

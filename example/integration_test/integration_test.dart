@@ -312,6 +312,24 @@ void main() {
   });
 
   group('mergeMultiplePDFs Integration Tests', () {
+    testWidgets('Test merging fails if a document is broken', (tester) async {
+      final helper = TestFileHelper(['assets/document_1.pdf']);
+      final inputPaths = await helper.prepareInputFiles();
+      final broken = File('${TestFileHelper.basePath}/broken.pdf');
+      await broken.writeAsString('%PDF-1.4 broken');
+
+      await expectLater(
+        PdfCombiner.mergeMultiplePDFs(
+          inputs: [
+            MergeInput.path(inputPaths[0]),
+            MergeInput.path(broken.path),
+          ],
+          outputPath: await helper.getOutputFilePath('merged_output.pdf'),
+        ),
+        throwsA(isA<Exception>()),
+      );
+    }, timeout: Timeout.none);
+
     testWidgets('Test merging two PDFs', (tester) async {
       final helper = TestFileHelper([
         'assets/document_1.pdf',

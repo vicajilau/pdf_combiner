@@ -41,8 +41,6 @@ flutter:
         pluginClass: PdfCombinerPlugin
       ios:
         pluginClass: PdfCombinerPlugin
-      fuchsia:
-        pluginClass: PdfCombinerPlugin
       linux:
         pluginClass: PdfCombinerPlugin
       macos:
