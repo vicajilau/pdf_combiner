@@ -5,6 +5,7 @@ on:
     paths: &paths
       - 'lib/web/**'
       - 'lib/pdf_combiner_web.dart'
+      - 'test/web/**'
       - '.github/scripts/web_smoke_test.sh'
       - '.github/workflows/web_smoke_test.yml'
   push:
@@ -22,3 +23,11 @@ jobs:
 
       - name: Run pdf_combiner.js in headless Chrome
         run: .github/scripts/web_smoke_test.sh
+
+      - name: Setup Flutter SDK
+        uses: flutter-actions/setup-flutter@v5
+
+      - name: Run the browser tests
+        run: |
+          flutter pub get
+          flutter test --platform chrome test/web

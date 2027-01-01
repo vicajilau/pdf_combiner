@@ -11,6 +11,7 @@
 
 * **Security:** updated PDF.js from 2.16.105 to 6.5.438, which fixes [CVE-2024-4367](https://github.com/mozilla/pdf.js/security/advisories/GHSA-wgrm-67xf-hhpq) (arbitrary JavaScript execution when opening a malicious PDF). It is now loaded from `cdn.jsdelivr.net`.
 * Pinned `heic2any` to 0.0.4.
+* If one of the scripts fails to load, for example because of a network error, the next operation tries again. It used to keep failing until the page was reloaded.
 
 ### Images from PDF
 
