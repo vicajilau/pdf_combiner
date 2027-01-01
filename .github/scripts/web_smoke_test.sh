@@ -56,6 +56,26 @@ cp example/assets/document_1.pdf example/assets/document_2.pdf example/assets/sa
   if (heicPdf.getPageCount() !== 1) {
     throw new Error(`HEIC produced ${heicPdf.getPageCount()} pages`);
   }
+  // A side set to 0 and keepAspectRatio decide the size of the pages.
+  const sizeOf = async (rescale, keepAspectRatio) => {
+    const url = await createPdfFromImages([pages[0]], { rescale, keepAspectRatio });
+    const pdf = await PDFLib.PDFDocument.load(await (await fetch(url)).arrayBuffer());
+    const { width, height } = pdf.getPage(0).getSize();
+    return [width, height];
+  };
+  const [ownWidth, ownHeight] = await sizeOf({ width: 0, height: 0 }, true);
+  const ratio = ownHeight / ownWidth;
+  for (const [rescale, keep, expected] of [
+    [{ width: 100, height: 500 }, true, [100, 100 * ratio]],
+    [{ width: 100, height: 300 }, false, [100, 300]],
+    [{ width: 100, height: 0 }, true, [100, 100 * ratio]],
+    [{ width: 0, height: 200 }, true, [200 / ratio, 200]],
+  ]) {
+    const size = await sizeOf(rescale, keep);
+    if (size.some((side, i) => Math.abs(side - expected[i]) > 1)) {
+      throw new Error(`rescale ${JSON.stringify(rescale)}: ${size} instead of ${expected}`);
+    }
+  }
   // A broken file must fail the merge instead of being left out.
   const broken = URL.createObjectURL(new Blob(['%PDF-1.4 broken'], { type: 'application/pdf' }));
   const outcome = await combinePDFs([await load('document_1.pdf'), broken]).then(() => 'merged', () => 'failed');

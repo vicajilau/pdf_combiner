@@ -121,6 +121,9 @@ FlMethodResponse* merge_multiple_pdfs(FlValue* args) {
     file_write.WriteBlock = MyWriteBlock;
     file_write.filename = output_path;
 
+    // The writer appends, so a previous file has to be removed first.
+    remove(output_path);
+
     // Save the new document
     if (!FPDF_SaveAsCopy(new_doc, (FPDF_FILEWRITE*)&file_write, FPDF_INCREMENTAL)) {
         FPDF_CloseDocument(new_doc);
@@ -245,7 +248,10 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
         
         if (is_heic) {
             current_path = ProcessHeic(path);
-            if (current_path.empty()) continue;
+            if (current_path.empty()) {
+                FPDF_CloseDocument(new_doc);
+                return FL_METHOD_RESPONSE(fl_method_error_response_new("image_loading_failed", ("Failed to load HEIC image, which requires libheif: " + path).c_str(), nullptr));
+            }
             is_temp = true;
         }
 
@@ -260,21 +266,13 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
 
         // Resize the image if necessary
         if (max_width != 0 || max_height != 0) {
-            int new_width = width;
-            int new_height = height;
-
-            if (max_width != 0) {
-                new_width = max_width;
-            }
-
-            if (max_height != 0) {
-                if (keep_aspect_ratio) {
-                    double aspectRatio = static_cast<double>(height) / width;
-                    new_height = static_cast<int>(max_width * aspectRatio);
-                } else {
-                    new_height = max_height;
-                }
-            }
+            // A side set to 0 follows the aspect ratio of the image, and so
+            // does the height when the aspect ratio has to be kept.
+            const double ratio = static_cast<double>(height) / width;
+            int new_width = max_width != 0 ? static_cast<int>(max_width) : std::max(1, static_cast<int>(max_height / ratio));
+            int new_height = max_height != 0 && (max_width == 0 || !keep_aspect_ratio)
+                                 ? static_cast<int>(max_height)
+                                 : std::max(1, static_cast<int>(new_width * ratio));
 
             unsigned char* resized_image_data = new unsigned char[new_width * new_height * 4];
 
@@ -341,6 +339,9 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
     file_write.version = 1;
     file_write.WriteBlock = MyWriteBlock;
     file_write.filename = output_path;
+
+    // The writer appends, so a previous file has to be removed first.
+    remove(output_path);
 
     // Save the new document
     if (!FPDF_SaveAsCopy(new_doc, (FPDF_FILEWRITE*)&file_write, FPDF_INCREMENTAL)) {
