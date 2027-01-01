@@ -16,6 +16,7 @@
 #include "include/pdfium/fpdf_save.h"
 #include "include/pdfium/fpdf_ppo.h"
 
+#include "include/pdf_combiner/exif_orientation.h"
 #include "include/pdf_combiner/my_file_write.h"
 #include "include/pdf_combiner/save_bitmap_to_png.h"
 #include <cstdio>
@@ -30,27 +31,54 @@
 
 struct _PdfCombinerPlugin {
   GObject parent_instance;
+  // A single thread that processes the calls, so that the UI does not freeze.
+  GThreadPool* worker;
 };
 
 G_DEFINE_TYPE(PdfCombinerPlugin, pdf_combiner_plugin, g_object_get_type())
 
+// PDFium is not thread safe, and there is a worker for each Flutter engine.
+static GMutex pdfium_mutex;
+
+struct Job {
+  FlMethodCall* method_call;
+  FlMethodResponse* response;
+};
+
+// Sends the response from the main thread, as Flutter channels require.
+static gboolean respond(gpointer data) {
+  Job* job = static_cast<Job*>(data);
+  fl_method_call_respond(job->method_call, job->response, nullptr);
+  g_object_unref(job->method_call);
+  g_object_unref(job->response);
+  delete job;
+  return G_SOURCE_REMOVE;
+}
+
+static void process(gpointer data, gpointer user_data) {
+  Job* job = static_cast<Job*>(data);
+  const gchar* method = fl_method_call_get_name(job->method_call);
+  FlValue* args = fl_method_call_get_args(job->method_call);
+
+  g_mutex_lock(&pdfium_mutex);
+  if (strcmp(method, "mergeMultiplePDF") == 0) {
+    job->response = merge_multiple_pdfs(args);
+  } else if (strcmp(method, "createPDFFromMultipleImage") == 0) {
+    job->response = create_pdf_from_multiple_images(args);
+  } else if (strcmp(method, "createImagesFromPDF") == 0) {
+    job->response = create_images_from_pdf(args);
+  } else {
+    job->response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  g_mutex_unlock(&pdfium_mutex);
+
+  g_idle_add(respond, job);
+}
+
 // Called when a method call is received from Flutter.
 static void pdf_combiner_plugin_handle_method_call( PdfCombinerPlugin* self, FlMethodCall* method_call) {
-  g_autoptr(FlMethodResponse) response = nullptr;
-
-  const gchar* method = fl_method_call_get_name(method_call);
-
-    if (strcmp(method, "mergeMultiplePDF") == 0) {
-        response = merge_multiple_pdfs(fl_method_call_get_args(method_call));
-    } else if (strcmp(method, "createPDFFromMultipleImage") == 0) {
-        response = create_pdf_from_multiple_images(fl_method_call_get_args(method_call));
-    } else if (strcmp(method, "createImagesFromPDF") == 0) {
-        response = create_images_from_pdf(fl_method_call_get_args(method_call));
-    } else {
-        response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
-    }
-
-  fl_method_call_respond(method_call, response, nullptr);
+  Job* job = new Job{FL_METHOD_CALL(g_object_ref(method_call)), nullptr};
+  g_thread_pool_push(self->worker, job, nullptr);
 }
 
 FlMethodResponse* merge_multiple_pdfs(FlValue* args) {
@@ -270,6 +298,19 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
             return FL_METHOD_RESPONSE(fl_method_error_response_new("image_loading_failed", ("Failed to load image: " + current_path).c_str(), nullptr));
         }
 
+        // Phones store photos sideways and say how to turn them in the EXIF data.
+        const int orientation = exif_orientation(fopen(current_path.c_str(), "rb"));
+        if (orientation != 1) {
+            unsigned char* upright = apply_orientation(image_data, &width, &height, 4, orientation);
+            stbi_image_free(image_data);
+            if (!upright) {
+                if (is_temp) remove(current_path.c_str());
+                FPDF_CloseDocument(new_doc);
+                return FL_METHOD_RESPONSE(fl_method_error_response_new("image_loading_failed", ("Failed to rotate image: " + current_path).c_str(), nullptr));
+            }
+            image_data = upright;
+        }
+
         // Resize the image if necessary
         if (max_width != 0 || max_height != 0) {
             // A side set to 0 follows the aspect ratio of the image, and so
@@ -280,9 +321,9 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
                                  ? static_cast<int>(max_height)
                                  : std::max(1, static_cast<int>(new_width * ratio));
 
-            unsigned char* resized_image_data = new unsigned char[new_width * new_height * 4];
+            unsigned char* resized_image_data = static_cast<unsigned char*>(malloc(static_cast<size_t>(new_width) * new_height * 4));
 
-            if (!stbir_resize_uint8_linear(image_data, width, height, 0, resized_image_data, new_width, new_height, 0, STBIR_RGBA)) {
+            if (!resized_image_data || !stbir_resize_uint8_linear(image_data, width, height, 0, resized_image_data, new_width, new_height, 0, STBIR_RGBA)) {
                 stbi_image_free(image_data);
                 FPDF_CloseDocument(new_doc);
                 return FL_METHOD_RESPONSE(fl_method_error_response_new("image_resize_failed", "Failed to resize image", nullptr));
@@ -563,8 +604,15 @@ FlMethodResponse* create_images_from_pdf(FlValue* args) {
 }
 
 static void pdf_combiner_plugin_dispose(GObject* object) {
+  PdfCombinerPlugin* self = PDF_COMBINER_PLUGIN(object);
+  // dispose can run more than once.
+  if (self->worker != nullptr) {
+    // Waits for the pending operations, which use the library.
+    g_thread_pool_free(self->worker, FALSE, TRUE);
+    self->worker = nullptr;
+    FPDF_DestroyLibrary(); // Destroy the FPDF library
+  }
   G_OBJECT_CLASS(pdf_combiner_plugin_parent_class)->dispose(object);
-  FPDF_DestroyLibrary(); // Destroy the FPDF library
 }
 
 static void pdf_combiner_plugin_class_init(PdfCombinerPluginClass* klass) {
@@ -573,6 +621,7 @@ static void pdf_combiner_plugin_class_init(PdfCombinerPluginClass* klass) {
 
 static void pdf_combiner_plugin_init(PdfCombinerPlugin* self) {
   FPDF_InitLibrary(); // Initialize the FPDF library
+  self->worker = g_thread_pool_new(process, nullptr, 1, FALSE, nullptr);
 }
 
 static void method_call_cb(FlMethodChannel* channel, FlMethodCall* method_call, gpointer user_data) {

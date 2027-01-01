@@ -122,7 +122,7 @@ private extension PdfCombinerPlugin {
                 let scaledWidth = CGFloat(height) * image.size.width / image.size.height
                 resizedImage = image.resize(width: max(1, Int(scaledWidth)))
             } else {
-                resizedImage = image
+                resizedImage = image.upright()
             }
             
             guard let page = createNewPage(with: resizedImage) else {

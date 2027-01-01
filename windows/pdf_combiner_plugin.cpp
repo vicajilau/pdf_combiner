@@ -12,7 +12,9 @@
 #include <flutter/plugin_registrar_windows.h>
 #include <flutter/standard_method_codec.h>
 
+#include <filesystem>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <algorithm>
 #include <vector>
@@ -26,6 +28,7 @@
 #include "include/pdfium/fpdf_save.h"
 #include "include/pdfium/fpdf_ppo.h"
 
+#include "include/pdf_combiner/exif_orientation.h"
 #include "include/pdf_combiner/my_file_write.h"
 #include "include/pdf_combiner/save_bitmap_to_png.h"
 
@@ -39,11 +42,62 @@
 
 namespace pdf_combiner {
 
+    namespace {
+
+    // Paths arrive from Dart as UTF-8, while the narrow Windows APIs expect the
+    // ANSI code page, which breaks any name with characters outside of it.
+    std::wstring ToWide(const std::string& text) {
+        const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+        std::wstring wide(length, L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), length);
+        return wide;
+    }
+
+    void DeleteTemporalFile(const std::string& path) {
+        DeleteFileW(ToWide(path).c_str());
+    }
+
+    // Replies on the platform thread to a call processed on another one.
+    class PlatformThreadResult : public flutter::MethodResult<flutter::EncodableValue> {
+    public:
+        PlatformThreadResult(std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> result,
+                             BackgroundRunner* runner)
+            : result_(std::move(result)), runner_(runner) {}
+
+    protected:
+        void SuccessInternal(const flutter::EncodableValue* value) override {
+            std::optional<flutter::EncodableValue> copy;
+            if (value) copy = *value;
+            runner_->RunOnPlatformThread([result = result_, copy] {
+                if (copy) {
+                    result->Success(*copy);
+                } else {
+                    result->Success();
+                }
+            });
+        }
+
+        void ErrorInternal(const std::string& code, const std::string& message,
+                           const flutter::EncodableValue*) override {
+            runner_->RunOnPlatformThread([result = result_, code, message] { result->Error(code, message); });
+        }
+
+        void NotImplementedInternal() override {
+            runner_->RunOnPlatformThread([result = result_] { result->NotImplemented(); });
+        }
+
+    private:
+        std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> result_;
+        BackgroundRunner* runner_;
+    };
+
+    }  // namespace
+
     int MyWriteBlock(struct FPDF_FILEWRITE_* pThis, const void* pData, unsigned long size) {
         MyFileWrite* pMe = (MyFileWrite*)pThis;
         if (!pMe || !pData) return 0;
         if (!pMe->file) {
-            if (fopen_s(&pMe->file, pMe->filename, "wb") != 0 || !pMe->file) return 0;
+            if (_wfopen_s(&pMe->file, ToWide(pMe->filename).c_str(), L"wb") != 0 || !pMe->file) return 0;
         }
         size_t written = fwrite(pData, 1, size, pMe->file);
         return (written == size) ? 1 : 0;
@@ -61,8 +115,10 @@ namespace pdf_combiner {
             _dup2(null_fd, _fileno(stderr));
         }
 
+        std::ifstream input(std::filesystem::path(ToWide(path)), std::ios::binary);
+        const std::vector<char> content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
         heif_context* ctx = heif_context_alloc();
-        heif_error err = heif_context_read_from_file(ctx, path.c_str(), nullptr);
+        heif_error err = heif_context_read_from_memory_without_copy(ctx, content.data(), content.size(), nullptr);
         
         // Restore stderr
         if (null_fd != -1) {
@@ -123,8 +179,13 @@ namespace pdf_combiner {
         _putenv("LIBHEIF_PLUGIN_PATH=HeifPlugins_Disabled");
         
         FPDF_InitLibrary(); 
+        runner_ = std::make_unique<BackgroundRunner>();
     }
-    PdfCombinerPlugin::~PdfCombinerPlugin() { FPDF_DestroyLibrary(); }
+    PdfCombinerPlugin::~PdfCombinerPlugin() {
+        // Waits for the running operation, which uses the library.
+        runner_.reset();
+        FPDF_DestroyLibrary();
+    }
 
     void PdfCombinerPlugin::HandleMethodCall(const flutter::MethodCall<flutter::EncodableValue> &method_call,
                                              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
@@ -134,15 +195,29 @@ namespace pdf_combiner {
             result->Error("INVALID_ARGUMENTS", "Expected a map of arguments.");
             return;
         }
-        if (method_call.method_name() == "mergeMultiplePDF") {
-            this->merge_multiple_pdfs(*args, std::move(result));
-        } else if (method_call.method_name() == "createPDFFromMultipleImage") {
-            this->create_pdf_from_multiple_image(*args, std::move(result));
-        } else if (method_call.method_name() == "createImagesFromPDF") {
-            this->create_images_from_pdf(*args, std::move(result));
-        } else {
+        const std::string method = method_call.method_name();
+        if (method != "mergeMultiplePDF" && method != "createPDFFromMultipleImage" &&
+            method != "createImagesFromPDF") {
             result->NotImplemented();
+            return;
         }
+
+        // Processing documents takes long, and would freeze the window.
+        std::shared_ptr<flutter::MethodResult<flutter::EncodableValue>> shared = std::move(result);
+        runner_->Run([this, method, arguments = *args, shared] {
+            auto reply = std::make_unique<PlatformThreadResult>(shared, runner_.get());
+            try {
+                if (method == "mergeMultiplePDF") {
+                    merge_multiple_pdfs(arguments, std::move(reply));
+                } else if (method == "createPDFFromMultipleImage") {
+                    create_pdf_from_multiple_image(arguments, std::move(reply));
+                } else {
+                    create_images_from_pdf(arguments, std::move(reply));
+                }
+            } catch (const std::exception& e) {
+                PlatformThreadResult(shared, runner_.get()).Error("unexpected_error", e.what());
+            }
+        });
     }
 
     void PdfCombinerPlugin::merge_multiple_pdfs(const flutter::EncodableMap& args,
@@ -216,7 +291,7 @@ namespace pdf_combiner {
             // An image that cannot be added fails the whole document instead of
             // being left out of it.
             const auto fail = [&](const std::string& reason) {
-                if (is_temp) DeleteFileA(current_path.c_str());
+                if (is_temp) DeleteTemporalFile(current_path);
                 FPDF_CloseDocument(new_doc);
                 result->Error("image_loading_failed", reason + ": " + path);
             };
@@ -236,16 +311,28 @@ namespace pdf_combiner {
             // The content tells the format: the extension may be missing or wrong.
             bool is_jpg = false;
             {
-                std::ifstream header(current_path, std::ios::binary);
+                std::ifstream header(std::filesystem::path(ToWide(current_path)), std::ios::binary);
                 is_jpg = header.get() == 0xFF && header.get() == 0xD8;
             }
 
+            // Phones store photos sideways and say how to turn them in the EXIF data.
+            const int orientation = exif_orientation(_wfopen(ToWide(current_path).c_str(), L"rb"));
+
             int w = 0, h = 0, c = 0;
-            if (max_width != 0 || max_height != 0 || !is_jpg) {
+            if (max_width != 0 || max_height != 0 || !is_jpg || orientation != 1) {
                 unsigned char* pixels = stbi_load(current_path.c_str(), &w, &h, &c, 3);
                 if (!pixels) {
                     fail("Failed to load image");
                     return;
+                }
+                if (orientation != 1) {
+                    unsigned char* upright = apply_orientation(pixels, &w, &h, 3, orientation);
+                    stbi_image_free(pixels);
+                    if (!upright) {
+                        fail("Failed to rotate image");
+                        return;
+                    }
+                    pixels = upright;
                 }
                 int new_width = w;
                 int new_height = h;
@@ -278,7 +365,7 @@ namespace pdf_combiner {
                     fail("Failed to convert image");
                     return;
                 }
-                if (is_temp) DeleteFileA(current_path.c_str());
+                if (is_temp) DeleteTemporalFile(current_path);
                 current_path = converted_path;
                 is_temp = true;
                 w = new_width;
@@ -288,7 +375,7 @@ namespace pdf_combiner {
                 return;
             }
 
-            std::ifstream file(current_path, std::ios::binary | std::ios::ate);
+            std::ifstream file(std::filesystem::path(ToWide(current_path)), std::ios::binary | std::ios::ate);
             if (!file.is_open()) {
                 fail("Failed to read image");
                 return;
@@ -323,7 +410,7 @@ namespace pdf_combiner {
             FPDFPage_GenerateContent(new_page);
             FPDF_ClosePage(new_page);
 
-            if (is_temp) DeleteFileA(current_path.c_str());
+            if (is_temp) DeleteTemporalFile(current_path);
         }
 
         MyFileWrite fw;

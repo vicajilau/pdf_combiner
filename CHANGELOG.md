@@ -49,6 +49,9 @@
 
 ### General
 
+* Photos stored sideways with an EXIF orientation, as phones do, are now upright in the PDFs created from images.
+* Linux and Windows process documents in the background instead of freezing the UI.
+* Fixed Windows failing to read or save files whose path has characters outside of the system code page.
 * Added `ImageFromPdfConfig.maxPages` to render only the first pages of a PDF, for example to build a preview without rendering the whole document.
 * Updated the minimum supported SDK version to Flutter 3.50/Dart 3.14.
 * Updated `file_magic_number` to 2.1.1 and `web` to 1.1.2.
