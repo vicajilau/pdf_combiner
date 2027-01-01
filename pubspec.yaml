@@ -28,10 +28,10 @@ dev_dependencies:
 
 topics:
   - pdf
+  - merge-pdf
+  - image-to-pdf
+  - pdf-to-image
   - files
-  - plugin
-  - merge
-  - images
 
 flutter:
   plugin:
