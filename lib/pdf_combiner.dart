@@ -282,7 +282,7 @@ class PdfCombiner {
   /// For Creating a Image from PDF
   /// paths selected file path (String). Example user/android.downlaod/MYPDF.pdf
   /// outputPath is output path with filename, example /user/android/download/ABC.pdf
-  /// Optional params maxWidth : default set to 360, maxHeight : default set to 360, createOneImage : default set to true.
+  /// Optional params maxWidth : default set to 360, maxHeight : default set to 360, createOneImage : default set to false.
   ///
   /// Create a list of images from a PDF.
   ///
@@ -298,7 +298,7 @@ class PdfCombiner {
   /// - `config`: A configuration object that specifies how to process the images.
   ///   - `rescale`: The scaling configuration for the images (default is the original image).
   ///   - `format`: The file format of the images (default is `ImageFormat.png()`).
-  ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `true`).
+  ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `false`).
   ///
   /// Returns:
   /// - A `Future<List<String>>` representing the result of the operation (either the success message or an error message).

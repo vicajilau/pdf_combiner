@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +75,55 @@ void main() {
 
       expect(scaled.width, 200);
       expect(scaled.height, closeTo(200 * aspectRatio, 2));
+    }, timeout: Timeout.none);
+
+    testWidgets('Test rendering a rotated page', (tester) async {
+      final helper = TestFileHelper([]);
+      await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath();
+
+      final result = await PdfCombiner.createImagesFromPDF(
+        input: MergeInput.bytes(
+          _buildPdf([(width: 200, height: 100, rotation: 90, black: false)]),
+        ),
+        outputDirPath: outputPath,
+        config: const ImageFromPdfConfig(
+          rescale: ImageScale(width: 100, height: 0),
+        ),
+      );
+      final image = await _decodeImage(result.single);
+
+      expect(image.width, 100);
+      expect(image.height, closeTo(200, 2));
+    }, timeout: Timeout.none);
+
+    testWidgets('Test the pages of a single image keep their order', (
+      tester,
+    ) async {
+      final helper = TestFileHelper([]);
+      await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath();
+
+      final result = await PdfCombiner.createImagesFromPDF(
+        input: MergeInput.bytes(
+          _buildPdf([
+            (width: 100, height: 100, rotation: 0, black: true),
+            (width: 100, height: 100, rotation: 0, black: false),
+          ]),
+        ),
+        outputDirPath: outputPath,
+        config: const ImageFromPdfConfig(
+          rescale: ImageScale(width: 100, height: 0),
+          createOneImage: true,
+        ),
+      );
+      final image = await _decodeImage(result.single);
+      final pixels = (await image.toByteData())!;
+      int redAt(int x, int y) => pixels.getUint8((y * image.width + x) * 4);
+
+      expect(image.height, 200);
+      expect(redAt(50, 50), lessThan(60));
+      expect(redAt(50, 150), greaterThan(200));
     }, timeout: Timeout.none);
 
     testWidgets('Test creating JPEG images with a given quality', (
@@ -409,4 +459,46 @@ void main() {
       );
     }, timeout: Timeout.none);
   });
+}
+
+Future<ui.Image> _decodeImage(String path) async {
+  final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
+  return (await codec.getNextFrame()).image;
+}
+
+/// Builds a PDF with the given pages, each one blank or filled in black.
+Uint8List _buildPdf(
+  List<({int width, int height, int rotation, bool black})> pages,
+) {
+  final kids = [for (var i = 0; i < pages.length; i++) '${3 + i * 2} 0 R'];
+  final objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>',
+  ];
+  for (final (i, page) in pages.indexed) {
+    final content = page.black
+        ? '0 0 0 rg 0 0 ${page.width} ${page.height} re f'
+        : '';
+    objects.add(
+      '<< /Type /Page /Parent 2 0 R '
+      '/MediaBox [0 0 ${page.width} ${page.height}] '
+      '/Rotate ${page.rotation} /Contents ${4 + i * 2} 0 R >>',
+    );
+    objects.add('<< /Length ${content.length} >>\nstream\n$content\nendstream');
+  }
+
+  final pdf = StringBuffer('%PDF-1.4\n');
+  final offsets = <int>[];
+  for (final (i, object) in objects.indexed) {
+    offsets.add(pdf.length);
+    pdf.write('${i + 1} 0 obj\n$object\nendobj\n');
+  }
+  final xref = pdf.length;
+  pdf.write('xref\n0 ${objects.length + 1}\n0000000000 65535 f \n');
+  for (final offset in offsets) {
+    pdf.write('${offset.toString().padLeft(10, '0')} 00000 n \n');
+  }
+  pdf.write('trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n');
+  pdf.write('startxref\n$xref\n%%EOF\n');
+  return Uint8List.fromList(pdf.toString().codeUnits);
 }

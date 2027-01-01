@@ -89,7 +89,7 @@ class MethodChannelPdfCombiner extends PdfCombinerPlatform {
   /// - `config`: A configuration object that specifies how to process the images.
   ///   - `rescale`: The scaling configuration for the images (default is the original image).
   ///   - `format`: The file format of the images (default is `ImageFormat.png()`).
-  ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `true`).
+  ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `false`).
   ///
   /// Returns:
   /// - A `Future<List<String>?>` representing a list of image file paths. If the operation
