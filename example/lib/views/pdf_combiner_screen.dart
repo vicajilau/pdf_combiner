@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_magic_number/file_magic_number.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdf_combiner/exception/pdf_combiner_exception.dart';
@@ -82,16 +82,15 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
           children: [
             DropTarget(
               onDragDone: (details) async {
-                final fileType =
-                    await showFileTypeDialog(context); // Show dialog
+                final fileType = await showFileTypeDialog(
+                  context,
+                ); // Show dialog
                 if (fileType == null) return;
                 await _viewModel.addFilesDragAndDrop(fileType, details.files);
                 setState(() {});
               },
               child: (_viewModel.isEmpty())
-                  ? Center(
-                      child: Image.asset('assets/files/home.png'),
-                    )
+                  ? Center(child: Image.asset('assets/files/home.png'))
                   : Column(
                       spacing: 20,
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -119,28 +118,33 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
                                   ),
                                   child: ListTile(
                                     leading: FileTypeIcon(
-                                        input: MergeInput.path(
-                                            _viewModel.outputFiles[index])),
+                                      input: MergeInput.path(
+                                        _viewModel.outputFiles[index],
+                                      ),
+                                    ),
                                     title: Text(
                                       p.basename(_viewModel.outputFiles[index]),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     onTap: () => _openOutputFile(index),
                                     subtitle: FutureBuilder(
-                                        future: _getOutputFileBytes(
-                                            _viewModel.outputFiles[index]),
-                                        builder: (context, snapshot) {
-                                          if (snapshot.connectionState ==
-                                              ConnectionState.waiting) {
-                                            return const Text(
-                                                "Loading size...");
-                                          } else if (snapshot.hasError) {
-                                            return const Icon(Icons.error);
-                                          } else {
-                                            return Text(snapshot.data?.size() ??
-                                                "Unknown Size");
-                                          }
-                                        }),
+                                      future: _getOutputFileBytes(
+                                        _viewModel.outputFiles[index],
+                                      ),
+                                      builder: (context, snapshot) {
+                                        if (snapshot.connectionState ==
+                                            ConnectionState.waiting) {
+                                          return const Text("Loading size...");
+                                        } else if (snapshot.hasError) {
+                                          return const Icon(Icons.error);
+                                        } else {
+                                          return Text(
+                                            snapshot.data?.size() ??
+                                                "Unknown Size",
+                                          );
+                                        }
+                                      },
+                                    ),
                                     trailing: IconButton(
                                       icon: const Icon(Icons.copy),
                                       onPressed: () =>
@@ -177,14 +181,17 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
                                     _inputBytesCache.remove(file);
                                   });
                                   _showSnackbarSafely(
-                                      'File ${file.fileName(index + 1)} removed.');
+                                    'File ${file.fileName(index + 1)} removed.',
+                                  );
                                 },
                                 background: Container(
                                   color: Colors.red,
                                   alignment: Alignment.centerLeft,
                                   padding: const EdgeInsets.only(left: 16),
-                                  child: const Icon(Icons.delete,
-                                      color: Colors.white),
+                                  child: const Icon(
+                                    Icons.delete,
+                                    color: Colors.white,
+                                  ),
                                 ),
                                 child: Card(
                                   shape: RoundedRectangleBorder(
@@ -192,33 +199,39 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
                                   ),
                                   child: ListTile(
                                     leading: FileTypeIcon(
-                                        input: _viewModel.selectedFiles[index]),
-                                    title: Builder(builder: (context) {
-                                      final file =
-                                          _viewModel.selectedFiles[index];
-                                      return Text(
-                                        file.fileName(index + 1),
-                                        overflow: TextOverflow.ellipsis,
-                                      );
-                                    }),
+                                      input: _viewModel.selectedFiles[index],
+                                    ),
+                                    title: Builder(
+                                      builder: (context) {
+                                        final file =
+                                            _viewModel.selectedFiles[index];
+                                        return Text(
+                                          file.fileName(index + 1),
+                                          overflow: TextOverflow.ellipsis,
+                                        );
+                                      },
+                                    ),
                                     onTap: () async {
                                       await _openInputFile(index);
                                     },
                                     subtitle: FutureBuilder(
-                                        future: _getInputFileBytes(
-                                            _viewModel.selectedFiles[index]),
-                                        builder: (context, snapshot) {
-                                          if (snapshot.connectionState ==
-                                              ConnectionState.waiting) {
-                                            return const Text(
-                                                "Loading size...");
-                                          } else if (snapshot.hasError) {
-                                            return const Icon(Icons.error);
-                                          } else {
-                                            return Text(snapshot.data?.size() ??
-                                                "Unknown Size");
-                                          }
-                                        }),
+                                      future: _getInputFileBytes(
+                                        _viewModel.selectedFiles[index],
+                                      ),
+                                      builder: (context, snapshot) {
+                                        if (snapshot.connectionState ==
+                                            ConnectionState.waiting) {
+                                          return const Text("Loading size...");
+                                        } else if (snapshot.hasError) {
+                                          return const Icon(Icons.error);
+                                        } else {
+                                          return Text(
+                                            snapshot.data?.size() ??
+                                                "Unknown Size",
+                                          );
+                                        }
+                                      },
+                                    ),
                                   ),
                                 ),
                               );
@@ -266,9 +279,7 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
             if (_isLoading)
               Container(
                 color: Colors.black.withValues(alpha: 0.3),
-                child: const Center(
-                  child: CircularProgressIndicator(),
-                ),
+                child: const Center(child: CircularProgressIndicator()),
               ),
           ],
         ),
@@ -277,7 +288,8 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
   }
 
   // Calculate the flex value based on the number of items
-  int calculateFlexInputFiles() => _viewModel.outputFiles.isEmpty ||
+  int calculateFlexInputFiles() =>
+      _viewModel.outputFiles.isEmpty ||
           _viewModel.selectedFiles.length <= _viewModel.outputFiles.length
       ? 1
       : 2;
@@ -423,11 +435,13 @@ class _PdfCombinerScreenState extends State<PdfCombinerScreen> {
     if (index < _viewModel.selectedFiles.length) {
       switch (_viewModel.selectedFiles[index].type) {
         case MergeInputType.path:
-          final result =
-              await OpenFile.open(_viewModel.selectedFiles[index].toString());
+          final result = await OpenFile.open(
+            _viewModel.selectedFiles[index].toString(),
+          );
           if (result.type != ResultType.done) {
             _showSnackbarSafely(
-                'Failed to open file. Error: ${result.message}');
+              'Failed to open file. Error: ${result.message}',
+            );
           }
           return;
         case MergeInputType.bytes:
