@@ -392,6 +392,11 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
     // Cast height to C-int
     int compression = (int)fl_value_get_int(compression_value);
 
+    FlValue* format_value = fl_value_lookup_string(args, "format");
+    const bool jpeg = format_value && fl_value_get_type(format_value) == FL_VALUE_TYPE_STRING &&
+                      strcmp(fl_value_get_string(format_value), "jpg") == 0;
+    const std::string extension = jpeg ? ".jpg" : ".png";
+
     const char* output_path = fl_value_get_string(fl_value_lookup_string(args, "outputDirPath"));
     if (!input_path || !output_path) {
         return FL_METHOD_RESPONSE(fl_method_error_response_new(
@@ -482,8 +487,8 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
         }
 
         // Save the combined bitmap to a PNG file
-        std::string output_image_path = std::string(output_path) + "/image.png";
-        if (!save_bitmap_to_png(combined_bitmap, output_image_path, compression)) {
+        std::string output_image_path = std::string(output_path) + "/image" + extension;
+        if (!save_bitmap(combined_bitmap, output_image_path, jpeg, compression)) {
             FPDFBitmap_Destroy(combined_bitmap);
             FPDF_CloseDocument(doc);
             return FL_METHOD_RESPONSE(fl_method_error_response_new(
@@ -528,8 +533,8 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             FPDF_RenderPageBitmap(bitmap, page, 0, 0, (int)width, (int)height, 0, FPDF_ANNOT);
 
             // Save the bitmap to a PNG file
-            std::string output_image_path = std::string(output_path) + "/image_" + std::to_string(i+1) + ".png";
-            if (!save_bitmap_to_png(bitmap, output_image_path, compression)) {
+            std::string output_image_path = std::string(output_path) + "/image_" + std::to_string(i+1) + extension;
+            if (!save_bitmap(bitmap, output_image_path, jpeg, compression)) {
                 FPDF_ClosePage(page);
                 FPDF_CloseDocument(doc);
                 return FL_METHOD_RESPONSE(fl_method_error_response_new(

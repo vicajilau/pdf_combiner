@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf_combiner/models/image_compression.dart';
+import 'package:pdf_combiner/models/image_format.dart';
 import 'package:pdf_combiner/communication/pdf_combiner_method_channel.dart';
 import 'package:pdf_combiner/models/image_from_pdf_config.dart';
 import 'package:pdf_combiner/models/image_scale.dart';
@@ -73,7 +75,8 @@ void main() {
               'outputDirPath': '/output/path',
               'height': 400,
               'width': 400,
-              'compression': 0,
+              'format': 'jpg',
+              'compression': 60,
               'createOneImage': false,
               'maxPages': 1,
             });
@@ -89,6 +92,7 @@ void main() {
         rescale: ImageScale(width: 400, height: 400),
         createOneImage: false,
         maxPages: 1,
+        format: ImageFormat.jpeg(compression: ImageCompression.medium),
       ),
     );
 

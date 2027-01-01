@@ -152,6 +152,8 @@ private extension PdfCombinerPlugin {
         }
         
         let maxPages = args["maxPages"] as? Int ?? pdfDocument.pageCount
+        let format = args["format"] as? String ?? "png"
+        let isJpeg = format == "jpg"
         let compressionQuality = 1.0 - CGFloat(compression) / 100.0
         var pdfImagesPath: [String] = []
         var imagePages: [ImagePage] = []
@@ -196,9 +198,9 @@ private extension PdfCombinerPlugin {
                 }
                 
                 if !createOneImage {
-                    if let finalPath = createFileName(path: outputDirPath, with: pageNumber) {
+                    if let finalPath = createFileName(path: outputDirPath, with: pageNumber, format: format) {
                         do {
-                            try resizedImage.save(to: finalPath, quality: compressionQuality)
+                            try resizedImage.save(to: finalPath, quality: compressionQuality, asJpeg: isJpeg)
                             pdfImagesPath.append(finalPath.relativePath)
                         } catch {}
                     }
@@ -215,9 +217,9 @@ private extension PdfCombinerPlugin {
                 guard let imageMerged = NSImage.mergeVertically(images: images) else {
                     completionHandler(.failure(PDFCombinerErrors.generatePDFFailed)); return
                 }
-                if let finalPath = self?.createFileName(path: outputDirPath) {
+                if let finalPath = self?.createFileName(path: outputDirPath, format: format) {
                     do {
-                        try imageMerged.save(to: finalPath, quality: compressionQuality)
+                        try imageMerged.save(to: finalPath, quality: compressionQuality, asJpeg: isJpeg)
                         pdfImagesPath.append(finalPath.relativePath)
                     } catch { }
                 } else {
@@ -268,14 +270,14 @@ private extension PdfCombinerPlugin {
         }
     }
     
-    func createFileName(path: String, with index: Int? = nil) -> URL? {
+    func createFileName(path: String, with index: Int? = nil, format: String) -> URL? {
         var basePath = URL(fileURLWithPath: path)
         guard let index else {
-            basePath.appendPathComponent("image.png")
+            basePath.appendPathComponent("image.\(format)")
             return basePath
         }
         
-        let fileName = "image_\(index + 1).png"
+        let fileName = "image_\(index + 1).\(format)"
         basePath.appendPathComponent(fileName)
         return basePath
     }

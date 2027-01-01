@@ -65,12 +65,13 @@ class PdfCombinerPlugin : FlutterPlugin, MethodCallHandler {
                 val maxHeight = call.argument<Int>("height")
                 val createOneImage = call.argument<Boolean>("createOneImage")
                 val maxPages = call.argument<Int>("maxPages")
+                val format = call.argument<String>("format") ?: "png"
 
                 if (path != null && outputDirPath != null && compression != null && maxWidth != null && maxHeight != null && createOneImage != null) {
                     CreateImageFromPDF(result).create(
                         path, outputDirPath, ImageFromPdfConfig(
                             ImageScale(maxWidth, maxHeight),
-                            CompressionLevel(compression), createOneImage, maxPages
+                            CompressionLevel(compression), createOneImage, maxPages, format
                         )
                     )
                 } else {

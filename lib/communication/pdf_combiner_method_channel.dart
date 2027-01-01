@@ -88,7 +88,7 @@ class MethodChannelPdfCombiner extends PdfCombinerPlatform {
   /// - `outputPath`: The directory path where the images should be saved.
   /// - `config`: A configuration object that specifies how to process the images.
   ///   - `rescale`: The scaling configuration for the images (default is the original image).
-  ///   - `compression`: The image compression level for the images, affecting file size, quality and clarity (default is [ImageCompression.none]).
+  ///   - `format`: The file format of the images (default is `ImageFormat.png()`).
   ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `true`).
   ///
   /// Returns:
@@ -107,7 +107,8 @@ class MethodChannelPdfCombiner extends PdfCombinerPlatform {
         'outputDirPath': outputPath,
         'height': config.rescale.height,
         'width': config.rescale.width,
-        'compression': config.compression.value,
+        'format': config.format.extension,
+        'compression': config.format.compression.value,
         'createOneImage': config.createOneImage,
         'maxPages': config.maxPages,
       },

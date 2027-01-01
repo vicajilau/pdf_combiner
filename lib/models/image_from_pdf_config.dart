@@ -1,4 +1,4 @@
-import 'image_compression.dart';
+import 'image_format.dart';
 import 'image_scale.dart';
 
 /// Configuration for generating images from a PDF.
@@ -6,8 +6,8 @@ class ImageFromPdfConfig {
   /// The scale to apply to the images when generating the PDF.
   final ImageScale rescale;
 
-  /// The image compression level for compression, affecting file size, quality and clarity.
-  final ImageCompression compression;
+  /// The format of the images, [ImageFormat.png] by default.
+  final ImageFormat format;
 
   /// Indicates whether to create a single image or separate images for each page.
   final bool createOneImage;
@@ -19,12 +19,12 @@ class ImageFromPdfConfig {
   /// Creates an instance of [ImageFromPdfConfig].
   ///
   /// [rescale] allows specifying a scaling option for the images.
-  /// [compression] sets the compression level for the images, affecting file size and quality, defaulting to [ImageCompression.none].
+  /// [format] sets the file format of the images, defaulting to [ImageFormat.png].
   /// [createOneImage] determines if a single image should be created or separate images for each page. Default is `false`.
   /// [maxPages] renders only the first pages of the PDF. Default is `null`.
   const ImageFromPdfConfig({
     ImageScale? rescale,
-    this.compression = ImageCompression.none,
+    this.format = const ImageFormat.png(),
     this.createOneImage = false,
     this.maxPages,
   }) : assert(

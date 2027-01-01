@@ -76,6 +76,32 @@ void main() {
       expect(scaled.height, closeTo(200 * aspectRatio, 2));
     }, timeout: Timeout.none);
 
+    testWidgets('Test creating JPEG images with compression', (tester) async {
+      final helper = TestFileHelper(['assets/document_1.pdf']);
+      final inputPaths = await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath();
+
+      Future<List<int>> render(ImageCompression compression) async {
+        final result = await PdfCombiner.createImageFromPDF(
+          input: MergeInput.path(inputPaths[0]),
+          outputDirPath: outputPath,
+          config: ImageFromPdfConfig(
+            format: ImageFormat.jpeg(compression: compression),
+            maxPages: 1,
+          ),
+        );
+        expect(result, ['${TestFileHelper.basePath}/image_1.jpg']);
+        return File(result.single).readAsBytes();
+      }
+
+      final best = await render(ImageCompression.none);
+      final smallest = await render(ImageCompression.high);
+
+      // Every JPEG file starts with these two bytes.
+      expect(smallest.take(2), [0xFF, 0xD8]);
+      expect(smallest.length, lessThan(best.length));
+    }, timeout: Timeout.none);
+
     testWidgets('Test creating with non-existing file', (tester) async {
       final helper = TestFileHelper([]);
       final inputPaths = await helper.prepareInputFiles();

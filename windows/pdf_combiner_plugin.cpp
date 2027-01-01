@@ -293,6 +293,8 @@ namespace pdf_combiner {
         int max_width = std::get<int>(args.at(flutter::EncodableValue("width")));
         int max_height = std::get<int>(args.at(flutter::EncodableValue("height")));
         int compression = std::get<int>(args.at(flutter::EncodableValue("compression")));
+        const bool jpeg = std::get<std::string>(args.at(flutter::EncodableValue("format"))) == "jpg";
+        const std::string extension = jpeg ? ".jpg" : ".png";
         bool create_one_image = std::get<bool>(args.at(flutter::EncodableValue("createOneImage")));
         
         FPDF_DOCUMENT doc = FPDF_LoadDocument(input_path.c_str(), nullptr);
@@ -338,8 +340,8 @@ namespace pdf_combiner {
                 current_y += (int)p_heights[i];
                 FPDF_ClosePage(pages[i]);
             }
-            std::string out_img = output_path + "/image.png";
-            save_bitmap_to_png(combined, out_img, compression);
+            std::string out_img = output_path + "/image" + extension;
+            save_bitmap(combined, out_img, jpeg, compression);
             image_paths.push_back(flutter::EncodableValue(out_img));
             FPDFBitmap_Destroy(combined);
         } else {
@@ -357,8 +359,8 @@ namespace pdf_combiner {
                 FPDF_BITMAP bitmap = FPDFBitmap_Create(w, h, 1);
                 FPDFBitmap_FillRect(bitmap, 0, 0, w, h, 0xFFFFFFFF);
                 FPDF_RenderPageBitmap(bitmap, page, 0, 0, w, h, 0, FPDF_ANNOT);
-                std::string out_img = output_path + "/image_" + std::to_string(i+1) + ".png";
-                save_bitmap_to_png(bitmap, out_img, compression);
+                std::string out_img = output_path + "/image_" + std::to_string(i+1) + extension;
+                save_bitmap(bitmap, out_img, jpeg, compression);
                 image_paths.push_back(flutter::EncodableValue(out_img));
                 FPDFBitmap_Destroy(bitmap);
                 FPDF_ClosePage(page);

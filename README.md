@@ -342,7 +342,7 @@ The `ImageFromPdfConfig` class is used to configure how images are processed bef
 **Parameters:**
 
 - `rescale` (default: `ImageScale.original`): Defines the scaling configuration for the images.
-- `compression` (default: `ImageCompression.none`): Sets the compression level for image, affecting file size quality and clarity.
+- `format` (default: `ImageFormat.png()`): `ImageFormat.png()` creates lossless `.png` files. `ImageFormat.jpeg(compression: ...)` creates lighter `.jpg` files.
 
 Set only one side of `rescale` (the other one to `0`) to keep the aspect ratio of each page, for example `ImageScale(width: 200, height: 0)` for a thumbnail.
 - `createOneImage` (default: `false`): If you want to create a single image with all pages of the PDF or if you want one image per page.
@@ -360,7 +360,7 @@ try {
     outputDirPath: outputDirPath,
     config: const ImageFromPdfConfig(
       rescale: ImageScale(width: 480, height: 640),
-      compression: ImageCompression.custom(35),
+      format: ImageFormat.jpeg(compression: ImageCompression.custom(35)),
       createOneImage: true,
     ),
   );
@@ -373,12 +373,12 @@ try {
 
 #### ImageCompression
 
-Represents the compression level of an image, affecting quality and file size.
+Represents how much a JPEG image is compressed, affecting quality and file size. It is used with `ImageFormat.jpeg`, whose default is `ImageCompression.low`.
 
 Predefined Compression Levels
 The `ImageCompression` class provides three predefined quality levels:
 
-- **`ImageCompression.none`** (0) → No compression, highest quality, largest file size. (The default).
+- **`ImageCompression.none`** (0) → No compression, highest quality, largest file size.
 - **`ImageCompression.low`** (30) → Minimal compression, high quality, larger file size.
 - **`ImageCompression.medium`** (60) → Balanced compression and image clarity.
 - **`ImageCompression.high`** (100) → High compression, lower quality, smaller file size.
@@ -436,6 +436,24 @@ The `pdf_combiner` plugin does not directly use the following dependencies. They
 ## Migration Guide
 
 This document describes the breaking changes introduced in recent versions of `pdf_combiner` and how to migrate existing projects safely.
+
+---
+
+### Version 7.0.0 (Breaking Changes)
+
+`ImageFromPdfConfig.compression` was replaced by `format`, because PNG is lossless and cannot be compressed this way:
+
+```dart
+// Before
+const ImageFromPdfConfig(compression: ImageCompression.medium);
+
+// After
+const ImageFromPdfConfig(
+  format: ImageFormat.jpeg(compression: ImageCompression.medium),
+);
+```
+
+JPEG images are saved with the `.jpg` extension.
 
 ---
 

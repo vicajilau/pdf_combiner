@@ -1,4 +1,8 @@
-## 6.4.0
+## 7.0.0
+
+### Breaking changes
+
+* Replaced `ImageFromPdfConfig.compression` with `ImageFromPdfConfig.format`. Use `ImageFormat.jpeg(compression: ...)` to get lighter `.jpg` files on every platform; `ImageFormat.png()` is the default. Compression was previously ignored on Android, Linux, Windows and web.
 
 ### Web
 
