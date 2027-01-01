@@ -9,7 +9,7 @@ import 'package:pdf_combiner/responses/pdf_combiner_messages.dart';
 import 'package:pdf_combiner/utils/document_utils.dart';
 
 export 'package:pdf_combiner/exception/pdf_combiner_exception.dart';
-export 'package:pdf_combiner/models/image_compression.dart';
+export 'package:pdf_combiner/models/image_format.dart';
 export 'package:pdf_combiner/models/image_from_pdf_config.dart';
 export 'package:pdf_combiner/models/image_scale.dart';
 export 'package:pdf_combiner/models/merge_input.dart';
@@ -290,12 +290,12 @@ class PdfCombiner {
   /// - `outputDirPath`: A string representing the directory where the list of images should be saved.
   /// - `config`: A configuration object that specifies how to process the images.
   ///   - `rescale`: The scaling configuration for the images (default is the original image).
-  ///   - `compression`: The image compression level for the images, affecting file size, quality and clarity (default is [ImageCompression.none]).
+  ///   - `format`: The file format of the images (default is `ImageFormat.png()`).
   ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `true`).
   ///
   /// Returns:
   /// - A `Future<List<String>>` representing the result of the operation (either the success message or an error message).
-  static Future<List<String>> createImageFromPDF({
+  static Future<List<String>> createImagesFromPDF({
     required MergeInput input,
     required String outputDirPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
@@ -305,6 +305,11 @@ class PdfCombiner {
     final maxPages = config.maxPages;
     if (maxPages != null && maxPages <= 0) {
       throw PdfCombinerException('maxPages must be greater than 0.');
+    }
+
+    final quality = config.format.quality;
+    if (quality < 1 || quality > 100) {
+      throw PdfCombinerException('quality must be between 1 and 100.');
     }
 
     String? temportalFilePath;
@@ -334,7 +339,7 @@ class PdfCombiner {
           case PathMergeInput():
             break;
         }
-        final response = await PdfCombinerPlatform.instance.createImageFromPDF(
+        final response = await PdfCombinerPlatform.instance.createImagesFromPDF(
           input: MergeInput.path(inputPath),
           outputPath: outputDirPath,
           config: config,

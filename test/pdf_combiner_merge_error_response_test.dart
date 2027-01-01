@@ -31,7 +31,7 @@ class MockPdfCombinerPlatformCustomError
   }
 
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
@@ -61,7 +61,7 @@ class MockPdfCombinerPlatformNullResponse
   }
 
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
@@ -223,7 +223,7 @@ void main() {
       });
     });
 
-    group('createImageFromPDF', () {
+    group('createImagesFromPDF', () {
       test('throws exception when platform returns a list containing an error string', () async {
         const customError = 'Custom platform error';
         final mockPlatform = MockPdfCombinerPlatformCustomError(customError);
@@ -234,7 +234,7 @@ void main() {
 
         try {
           expect(
-            () async => await PdfCombiner.createImageFromPDF(
+            () async => await PdfCombiner.createImagesFromPDF(
               input: MergeInput.path('input.pdf'),
               outputDirPath: 'output_dir',
             ),

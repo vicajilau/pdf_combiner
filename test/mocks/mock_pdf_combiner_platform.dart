@@ -43,7 +43,7 @@ class MockPdfCombinerPlatform
     return Future.value(outputPath);
   }
 
-  /// Mocks the `createImageFromPDF` method.
+  /// Mocks the `createImagesFromPDF` method.
   ///
   /// Simulates the creation of images from a PDF file. It returns a mock result
   /// indicating the creation of two image files.
@@ -52,7 +52,7 @@ class MockPdfCombinerPlatform
   /// [outputPath] The path where the images should be saved.
   /// [config] The configuration for the image creation.
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),

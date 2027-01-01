@@ -10,13 +10,13 @@ void main() {
   group('PdfCombiner Create Images From PDF Unit Tests', () {
     PdfCombiner.isMock = true;
 
-    test('createImageFromPDF - Error in processing', () async {
+    test('createImagesFromPDF - Error in processing', () async {
       MockPdfCombinerPlatformWithError fakePlatform =
           MockPdfCombinerPlatformWithError();
       PdfCombinerPlatform.instance = fakePlatform;
 
       expect(
-        () => PdfCombiner.createImageFromPDF(
+        () => PdfCombiner.createImagesFromPDF(
           input: MergeInput.path('example/assets/document_1.pdf'),
           outputDirPath: 'output/path',
         ),
@@ -26,13 +26,13 @@ void main() {
       );
     });
 
-    test('createImageFromPDF - Error inside of array', () async {
+    test('createImagesFromPDF - Error inside of array', () async {
       MockPdfCombinerPlatformWithError fakePlatform =
           MockPdfCombinerPlatformWithError();
       PdfCombinerPlatform.instance = fakePlatform;
 
       expect(
-        () => PdfCombiner.createImageFromPDF(
+        () => PdfCombiner.createImagesFromPDF(
           input: MergeInput.path('example/assets/document_1.pdf'),
           outputDirPath: 'output/path',
         ),
@@ -42,13 +42,13 @@ void main() {
       );
     });
 
-    test('createImageFromPDF - Error with empty response', () async {
+    test('createImagesFromPDF - Error with empty response', () async {
       MockPdfCombinerPlatformWithError fakePlatform =
           MockPdfCombinerPlatformWithError();
       PdfCombinerPlatform.instance = fakePlatform;
 
       expect(
-        () => PdfCombiner.createImageFromPDF(
+        () => PdfCombiner.createImagesFromPDF(
           input: MergeInput.path('example/assets/document_1.pdf'),
           outputDirPath: 'output/path',
           config: ImageFromPdfConfig(
@@ -64,13 +64,13 @@ void main() {
       );
     });
 
-    test('createImageFromPDF - Mocked Exception', () async {
+    test('createImagesFromPDF - Mocked Exception', () async {
       MockPdfCombinerPlatformWithException fakePlatform =
           MockPdfCombinerPlatformWithException();
       PdfCombinerPlatform.instance = fakePlatform;
 
       expect(
-        () => PdfCombiner.createImageFromPDF(
+        () => PdfCombiner.createImagesFromPDF(
           input: MergeInput.path('example/assets/document_1.pdf'),
           outputDirPath: 'output/path',
         ),
@@ -78,13 +78,13 @@ void main() {
       );
     });
 
-    test('createImageFromPDF - success generate a single image', () async {
+    test('createImagesFromPDF - success generate a single image', () async {
       MockPdfCombinerPlatform fakePlatform = MockPdfCombinerPlatform();
       PdfCombinerPlatform.instance = fakePlatform;
 
       final outputDirPath = 'output/path';
 
-      final result = await PdfCombiner.createImageFromPDF(
+      final result = await PdfCombiner.createImagesFromPDF(
         input: MergeInput.path('example/assets/document_1.pdf'),
         outputDirPath: outputDirPath,
         config: ImageFromPdfConfig(createOneImage: true),
@@ -93,13 +93,13 @@ void main() {
       expect(result, ['$outputDirPath/image1.png']);
     });
 
-    test('createImageFromPDF - success generate multiple images', () async {
+    test('createImagesFromPDF - success generate multiple images', () async {
       MockPdfCombinerPlatform fakePlatform = MockPdfCombinerPlatform();
       PdfCombinerPlatform.instance = fakePlatform;
 
       final outputDirPath = 'output/path';
 
-      final result = await PdfCombiner.createImageFromPDF(
+      final result = await PdfCombiner.createImagesFromPDF(
         input: MergeInput.path('example/assets/document_1.pdf'),
         outputDirPath: outputDirPath,
       );
@@ -111,9 +111,9 @@ void main() {
     });
   });
 
-  test('createImageFromPDF rejects a non-positive maxPages', () async {
+  test('createImagesFromPDF rejects a non-positive maxPages', () async {
     await expectLater(
-      PdfCombiner.createImageFromPDF(
+      PdfCombiner.createImagesFromPDF(
         input: MergeInput.path('file.pdf'),
         outputDirPath: '/output/path',
         config: _InvalidMaxPagesConfig(),
@@ -127,10 +127,40 @@ void main() {
       ),
     );
   });
+
+  test('createImagesFromPDF rejects a quality out of range', () async {
+    await expectLater(
+      PdfCombiner.createImagesFromPDF(
+        input: MergeInput.path('file.pdf'),
+        outputDirPath: '/output/path',
+        config: _InvalidQualityConfig(),
+      ),
+      throwsA(
+        isA<PdfCombinerException>().having(
+          (e) => e.message,
+          'message',
+          contains('quality'),
+        ),
+      ),
+    );
+  });
 }
 
 /// Skips the constructor assert, as a release build would.
 class _InvalidMaxPagesConfig extends Fake implements ImageFromPdfConfig {
   @override
   int? get maxPages => 0;
+}
+
+class _InvalidQualityConfig extends Fake implements ImageFromPdfConfig {
+  @override
+  int? get maxPages => null;
+
+  @override
+  ImageFormat get format => _InvalidFormat();
+}
+
+class _InvalidFormat extends Fake implements ImageFormat {
+  @override
+  int get quality => 0;
 }

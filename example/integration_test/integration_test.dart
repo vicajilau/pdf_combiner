@@ -13,13 +13,13 @@ void main() {
     await TestFileHelper.init();
   });
 
-  group('createImageFromPDF Integration Tests', () {
+  group('createImagesFromPDF Integration Tests', () {
     testWidgets('Test creating images from PDF file', (tester) async {
       final helper = TestFileHelper(['assets/document_1.pdf']);
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath();
 
-      final result = await PdfCombiner.createImageFromPDF(
+      final result = await PdfCombiner.createImagesFromPDF(
         input: MergeInput.path(inputPaths[0]),
         outputDirPath: outputPath,
       );
@@ -41,7 +41,7 @@ void main() {
         outputPath: mergedPath,
       );
 
-      final result = await PdfCombiner.createImageFromPDF(
+      final result = await PdfCombiner.createImagesFromPDF(
         input: MergeInput.path(mergedPath),
         outputDirPath: await helper.getOutputFilePath(),
         config: const ImageFromPdfConfig(maxPages: 1),
@@ -58,7 +58,7 @@ void main() {
       final outputPath = await helper.getOutputFilePath();
 
       Future<ui.Image> render(ImageScale rescale) async {
-        final result = await PdfCombiner.createImageFromPDF(
+        final result = await PdfCombiner.createImagesFromPDF(
           input: MergeInput.path(inputPaths[0]),
           outputDirPath: outputPath,
           config: ImageFromPdfConfig(rescale: rescale, maxPages: 1),
@@ -76,6 +76,34 @@ void main() {
       expect(scaled.height, closeTo(200 * aspectRatio, 2));
     }, timeout: Timeout.none);
 
+    testWidgets('Test creating JPEG images with a given quality', (
+      tester,
+    ) async {
+      final helper = TestFileHelper(['assets/document_1.pdf']);
+      final inputPaths = await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath();
+
+      Future<List<int>> render(int quality) async {
+        final result = await PdfCombiner.createImagesFromPDF(
+          input: MergeInput.path(inputPaths[0]),
+          outputDirPath: outputPath,
+          config: ImageFromPdfConfig(
+            format: ImageFormat.jpeg(quality: quality),
+            maxPages: 1,
+          ),
+        );
+        expect(result, ['${TestFileHelper.basePath}/image_1.jpg']);
+        return File(result.single).readAsBytes();
+      }
+
+      final best = await render(100);
+      final smallest = await render(10);
+
+      // Every JPEG file starts with these two bytes.
+      expect(smallest.take(2), [0xFF, 0xD8]);
+      expect(smallest.length, lessThan(best.length));
+    }, timeout: Timeout.none);
+
     testWidgets('Test creating with non-existing file', (tester) async {
       final helper = TestFileHelper([]);
       final inputPaths = await helper.prepareInputFiles();
@@ -83,7 +111,7 @@ void main() {
       final outputPath = await helper.getOutputFilePath("");
 
       await expectLater(
-        () => PdfCombiner.createImageFromPDF(
+        () => PdfCombiner.createImagesFromPDF(
           input: MergeInput.path(inputPaths[0]),
           outputDirPath: outputPath,
         ),
@@ -110,7 +138,7 @@ void main() {
       final outputPath = await helper.getOutputFilePath('merged_output.pdf');
 
       await expectLater(
-        () => PdfCombiner.createImageFromPDF(
+        () => PdfCombiner.createImagesFromPDF(
           input: MergeInput.path(inputPaths[0]),
           outputDirPath: outputPath,
         ),
@@ -136,7 +164,7 @@ void main() {
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath();
 
-      final result = await PdfCombiner.createImageFromPDF(
+      final result = await PdfCombiner.createImagesFromPDF(
         input: MergeInput.path(inputPaths[0]),
         outputDirPath: outputPath,
       );
@@ -150,7 +178,7 @@ void main() {
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath();
 
-      final result = await PdfCombiner.createImageFromPDF(
+      final result = await PdfCombiner.createImagesFromPDF(
         input: MergeInput.path(inputPaths[0]),
         outputDirPath: outputPath,
         config: const ImageFromPdfConfig(createOneImage: false),

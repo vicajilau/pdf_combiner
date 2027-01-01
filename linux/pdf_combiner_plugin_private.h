@@ -9,4 +9,4 @@
 // Handles the getPlatformVersion method call.
 FlMethodResponse *merge_multiple_pdfs(FlValue *args);
 FlMethodResponse *create_pdf_from_multiple_images(FlValue *args);
-FlMethodResponse *create_image_from_pdf(FlValue *args);
+FlMethodResponse *create_images_from_pdf(FlValue *args);

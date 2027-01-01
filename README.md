@@ -324,7 +324,7 @@ final input = MergeInput.path("path/to/input.pdf");
 final outputDirPath = "path/to/output";
 
 try {
-  List<String> response = await PdfCombiner.createImageFromPDF(
+  List<String> response = await PdfCombiner.createImagesFromPDF(
     input: input,
     outputDirPath: outputDirPath,
   );
@@ -342,7 +342,7 @@ The `ImageFromPdfConfig` class is used to configure how images are processed bef
 **Parameters:**
 
 - `rescale` (default: `ImageScale.original`): Defines the scaling configuration for the images.
-- `compression` (default: `ImageCompression.none`): Sets the compression level for image, affecting file size quality and clarity.
+- `format` (default: `ImageFormat.png()`): `ImageFormat.png()` creates lossless `.png` files. `ImageFormat.jpeg(quality: 80)` creates lighter `.jpg` files, with a quality from 1 to 100.
 
 Set only one side of `rescale` (the other one to `0`) to keep the aspect ratio of each page, for example `ImageScale(width: 200, height: 0)` for a thumbnail.
 - `createOneImage` (default: `false`): If you want to create a single image with all pages of the PDF or if you want one image per page.
@@ -355,12 +355,12 @@ final input = MergeInput.path("path/to/input.pdf");
 final outputDirPath = "path/to/output";
 
 try {
-  List<String> response = await PdfCombiner.createImageFromPDF(
+  List<String> response = await PdfCombiner.createImagesFromPDF(
     input: input,
     outputDirPath: outputDirPath,
     config: const ImageFromPdfConfig(
       rescale: ImageScale(width: 480, height: 640),
-      compression: ImageCompression.custom(35),
+      format: ImageFormat.jpeg(quality: 65),
       createOneImage: true,
     ),
   );
@@ -369,36 +369,6 @@ try {
   // If the error is handled by the plugin, a PdfCombinerException is thrown.
   print("Error: $e");
 }
-```
-
-#### ImageCompression
-
-Represents the compression level of an image, affecting quality and file size.
-
-Predefined Compression Levels
-The `ImageCompression` class provides three predefined quality levels:
-
-- **`ImageCompression.none`** (0) → No compression, highest quality, largest file size. (The default).
-- **`ImageCompression.low`** (30) → Minimal compression, high quality, larger file size.
-- **`ImageCompression.medium`** (60) → Balanced compression and image clarity.
-- **`ImageCompression.high`** (100) → High compression, lower quality, smaller file size.
-- **`ImageCompression.custom(int value)`** → Allows for custom compression levels between 0 and 100.
-
-Summary of Supported Cases
-
-| Compression Level | Value Range | Example Usage                 |
-|-------------------|-------------|-------------------------------|
-| **None**          | `0`         | `ImageCompression.none`       |
-| **Low**           | `30`        | `ImageCompression.low`        |
-| **Medium**        | `60`        | `ImageCompression.medium`     |
-| **High**          | `100`       | `ImageCompression.high`       |
-| **Custom**        | `0 - 100`   | `ImageCompression.custom(75)` |
-
-Example Usage:
-
-```dart
-final compression = ImageCompression.medium;
-print(compression.value); // Output: 60
 ```
 
 ### PdfCombinerException
@@ -436,6 +406,32 @@ The `pdf_combiner` plugin does not directly use the following dependencies. They
 ## Migration Guide
 
 This document describes the breaking changes introduced in recent versions of `pdf_combiner` and how to migrate existing projects safely.
+
+---
+
+### Version 7.0.0 (Breaking Changes)
+
+`createImageFromPDF` was renamed to `createImagesFromPDF`, as it returns a list of images.
+
+`ImageCompression` and `ImageFromPdfConfig.compression` were replaced by `format`, because PNG is lossless and cannot be compressed this way:
+
+```dart
+// Before
+await PdfCombiner.createImageFromPDF(
+  input: input,
+  outputDirPath: outputDirPath,
+  config: const ImageFromPdfConfig(compression: ImageCompression.medium),
+);
+
+// After
+await PdfCombiner.createImagesFromPDF(
+  input: input,
+  outputDirPath: outputDirPath,
+  config: const ImageFromPdfConfig(format: ImageFormat.jpeg(quality: 80)),
+);
+```
+
+JPEG images are saved with the `.jpg` extension.
 
 ---
 

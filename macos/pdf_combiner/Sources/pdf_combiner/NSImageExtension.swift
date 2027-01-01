@@ -147,10 +147,10 @@ extension NSImage {
     ///
     /// - Parameters:
     ///   - path: Image name with absolute path
-    func save(to path: URL, quality: Double) throws {
+    func save(to path: URL, quality: Double, asJpeg: Bool) throws {
         guard let tiffData = tiffRepresentation,
               let bitmap = NSBitmapImageRep(data: tiffData),
-              let data = bitmap.representation(using: .png, properties: [.compressionFactor: quality])
+              let data = bitmap.representation(using: asJpeg ? .jpeg : .png, properties: [.compressionFactor: quality])
         else { return }
         
         try data.write(to: path)

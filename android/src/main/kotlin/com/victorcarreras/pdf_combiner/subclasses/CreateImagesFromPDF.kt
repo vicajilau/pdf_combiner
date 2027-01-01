@@ -18,12 +18,16 @@ import androidx.core.graphics.scale
 
 class ImageFromPdfConfig(
     val rescale: ImageScale,
-    val compression: CompressionLevel,
+    val quality: Int,
     val createOneImage: Boolean,
-    val maxPages: Int? = null
-)
+    val maxPages: Int? = null,
+    val format: String = "png"
+) {
+    val compressFormat: Bitmap.CompressFormat
+        get() = if (format == "jpg") Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
+}
 
-class CreateImageFromPDF(private val result: MethodChannel.Result) {
+class CreateImagesFromPDF(private val result: MethodChannel.Result) {
 
     private val scope = CoroutineScope(Dispatchers.Main)
 
@@ -72,14 +76,14 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                                 }
                                 bitmap = scaledBitmap
                             }
-                            val imageName = "image_${pageIndex + 1}.png"
+                            val imageName = "image_${pageIndex + 1}.${config.format}"
 
                             withContext(Dispatchers.IO) {
                                 val outputFile = File(outputPath, imageName)
                                 FileOutputStream(outputFile).use { out ->
                                     bitmap.compress(
-                                        Bitmap.CompressFormat.PNG,
-                                        config.compression.value,
+                                        config.compressFormat,
+                                        config.quality,
                                         out
                                     )
                                     pdfImages.add(bitmap)
@@ -90,7 +94,7 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                         }
 
                         if (config.createOneImage) {
-                            val filepath = File(outputPath, "image.png").absolutePath
+                            val filepath = File(outputPath, "image.${config.format}").absolutePath
                             val mergedBitmap = mergeThemAll(
                                 pdfImages,
                                 config.rescale.maxWidth,
@@ -100,8 +104,8 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                                 withContext(Dispatchers.IO) {
                                     FileOutputStream(filepath).use { out ->
                                         mergedBitmap.compress(
-                                            Bitmap.CompressFormat.PNG,
-                                            config.compression.value,
+                                            config.compressFormat,
+                                            config.quality,
                                             out
                                         )
                                     }

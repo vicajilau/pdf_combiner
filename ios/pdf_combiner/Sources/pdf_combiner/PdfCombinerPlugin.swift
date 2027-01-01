@@ -41,9 +41,9 @@ public class PdfCombinerPlugin: NSObject, FlutterPlugin {
                     }
                 }
             }
-        case "createImageFromPDF":
+        case "createImagesFromPDF":
             DispatchQueue.global().async { [weak self] in
-                self?.createImageFromPDF(args : args) { operation in
+                self?.createImagesFromPDF(args : args) { operation in
                     DispatchQueue.main.sync {
                         switch operation {
                         case .success(let pathToFile):
@@ -135,15 +135,15 @@ private extension PdfCombinerPlugin {
     }
 
     //MARK: Images from pdf.
-    func createImageFromPDF(args: Dictionary<String, Any>, completionHandler: @escaping (Result<[String], PDFCombinerErrors>) -> Void) {
+    func createImagesFromPDF(args: Dictionary<String, Any>, completionHandler: @escaping (Result<[String], PDFCombinerErrors>) -> Void) {
         guard let path = args["path"] as? String,
               let outputDirPath = args["outputDirPath"] as? String,
               let width = args["width"] as? Int,
               let height = args["height"] as? Int,
-              let compression = args["compression"] as? Int,
+              let quality = args["quality"] as? Int,
               let createOneImage = args["createOneImage"] as? Bool
         else {
-            completionHandler(.failure(PDFCombinerErrors.wrongArguments(["path", "outputDirPath", "width", "height", "compression", "createOneImage"]))); return
+            completionHandler(.failure(PDFCombinerErrors.wrongArguments(["path", "outputDirPath", "width", "height", "quality", "createOneImage"]))); return
         }
 
         guard let pdfDocument = PDFDocument(url: URL(fileURLWithPath: path)) else {
@@ -151,7 +151,9 @@ private extension PdfCombinerPlugin {
         }
         
         let maxPages = args["maxPages"] as? Int ?? pdfDocument.pageCount
-        let compressionQuality = 1.0 - CGFloat(compression) / 100.0
+        let format = args["format"] as? String ?? "png"
+        let isJpeg = format == "jpg"
+        let compressionQuality = CGFloat(quality) / 100.0
         var pdfImagesPath: [String] = []
         var imagePages: [ImagePage] = []
         let group = DispatchGroup()
@@ -187,11 +189,10 @@ private extension PdfCombinerPlugin {
                 }
                 
                 if !createOneImage {
-                    if let fileURL = createFileName(path: outputDirPath, with: pageNumber),
-                       let jpgData = resizedImage.jpegData(compressionQuality: compressionQuality),
-                       let pngData = UIImage(data: jpgData)?.pngData() {
+                    if let fileURL = createFileName(path: outputDirPath, with: pageNumber, format: format),
+                       let data = isJpeg ? resizedImage.jpegData(compressionQuality: compressionQuality) : resizedImage.pngData() {
                         do {
-                            try pngData.write(to: fileURL)
+                            try data.write(to: fileURL)
                             pdfImagesPath.append(fileURL.relativePath)
                         } catch { }
                     }
@@ -209,8 +210,8 @@ private extension PdfCombinerPlugin {
                     completionHandler(.failure(PDFCombinerErrors.generatePDFFailed)); return
                 }
 
-                if let fileURL = self?.createFileName(path: outputDirPath),
-                   let data = image.jpegData(compressionQuality: compressionQuality) {
+                if let fileURL = self?.createFileName(path: outputDirPath, format: format),
+                   let data = isJpeg ? image.jpegData(compressionQuality: compressionQuality) : image.pngData() {
                     pdfImagesPath.append(fileURL.relativePath)
                     do {
                         try data.write(to: fileURL)
@@ -263,14 +264,14 @@ private extension PdfCombinerPlugin {
         
     }
     
-    func createFileName(path: String, with index: Int? = nil) -> URL? {
+    func createFileName(path: String, with index: Int? = nil, format: String) -> URL? {
         var basePath = URL(fileURLWithPath: path)
         guard let index else {
-            basePath.appendPathComponent("image.png")
+            basePath.appendPathComponent("image.\(format)")
             return basePath
         }
         
-        let fileName = "image_\(index + 1).png"
+        let fileName = "image_\(index + 1).\(format)"
         basePath.appendPathComponent(fileName)
         return basePath
     }

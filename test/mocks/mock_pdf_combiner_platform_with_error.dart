@@ -27,7 +27,7 @@ class MockPdfCombinerPlatformWithError
   }
 
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),

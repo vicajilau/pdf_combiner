@@ -16,7 +16,6 @@ class ImageScale(
     val maxHeight: Int,
 )
 
-class CompressionLevel(val value: Int)
 class PdfFromMultipleImageConfig(val rescale: ImageScale, val keepAspectRatio: Boolean)
 
 

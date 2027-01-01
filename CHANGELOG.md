@@ -1,4 +1,9 @@
-## 6.4.0
+## 7.0.0
+
+### Breaking changes
+
+* Renamed `createImageFromPDF` to `createImagesFromPDF`.
+* Replaced `ImageCompression` and `ImageFromPdfConfig.compression` with `ImageFromPdfConfig.format`. Use `ImageFormat.jpeg(quality: ...)` to get lighter `.jpg` files on every platform; `ImageFormat.png()` is the default. Compression was previously ignored on Android, Linux, Windows and web.
 
 ### Web
 

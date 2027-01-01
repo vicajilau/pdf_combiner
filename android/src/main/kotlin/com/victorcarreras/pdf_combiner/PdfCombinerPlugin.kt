@@ -57,26 +57,27 @@ class PdfCombinerPlugin : FlutterPlugin, MethodCallHandler {
                 }
             }
 
-            "createImageFromPDF" -> {
+            "createImagesFromPDF" -> {
                 val path = call.argument<String>("path")
                 val outputDirPath = call.argument<String>("outputDirPath")
-                val compression = call.argument<Int>("compression")
+                val quality = call.argument<Int>("quality")
                 val maxWidth = call.argument<Int>("width")
                 val maxHeight = call.argument<Int>("height")
                 val createOneImage = call.argument<Boolean>("createOneImage")
                 val maxPages = call.argument<Int>("maxPages")
+                val format = call.argument<String>("format") ?: "png"
 
-                if (path != null && outputDirPath != null && compression != null && maxWidth != null && maxHeight != null && createOneImage != null) {
-                    CreateImageFromPDF(result).create(
+                if (path != null && outputDirPath != null && quality != null && maxWidth != null && maxHeight != null && createOneImage != null) {
+                    CreateImagesFromPDF(result).create(
                         path, outputDirPath, ImageFromPdfConfig(
                             ImageScale(maxWidth, maxHeight),
-                            CompressionLevel(compression), createOneImage, maxPages
+                            quality, createOneImage, maxPages, format
                         )
                     )
                 } else {
                     result.error(
                         "INVALID_ARGUMENTS",
-                        "path, outputDirPath, compression, width, height or createOneImage cannot be null",
+                        "path, outputDirPath, quality, width, height or createOneImage cannot be null",
                         "params cannot be null"
                     )
                 }

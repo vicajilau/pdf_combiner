@@ -39,9 +39,9 @@ void main() {
       );
     });
 
-    test('createImageFromPDF throws UnimplementedError', () async {
+    test('createImagesFromPDF throws UnimplementedError', () async {
       expect(
-        () async => await PdfCombinerPlatform.instance.createImageFromPDF(
+        () async => await PdfCombinerPlatform.instance.createImagesFromPDF(
           input: MergeInput.path('path/to/pdf.pdf'),
           outputPath: 'path/to/output/images',
         ),

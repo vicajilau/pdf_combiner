@@ -151,14 +151,14 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
   /// - `outputPath`: The directory path where the images should be saved.
   /// - `config`: A configuration object that specifies how to process the images.
   ///   - `rescale`: The scaling configuration for the images (default is the original image).
-  ///   - `compression`: The image compression level for compression, affecting file size quality and clarity (default is [ImageCompression.none]).
+  ///   - `format`: The file format of the images (default is `ImageFormat.png()`).
   ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `true`).
   ///
   /// Returns:
   /// - A `Future<List<String>?>` representing a list of image file paths. If the operation
   ///   is successful, it returns a list of file paths to the extracted images; otherwise, it returns `null`.
   @override
-  Future<List<String>> createImageFromPDF({
+  Future<List<String>> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
@@ -170,6 +170,8 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     final JSAny? jsConfig = <String, Object>{
       'width': config.rescale.width,
       'height': config.rescale.height,
+      'format': config.format.extension,
+      'quality': config.format.quality,
     }.jsify();
     final JSArray<JSString> result = config.createOneImage
         ? (await pdfToImage(jsInputPath, jsConfig, maxPages).toDart)
