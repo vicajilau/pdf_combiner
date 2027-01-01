@@ -56,6 +56,12 @@ cp example/assets/document_1.pdf example/assets/document_2.pdf example/assets/sa
   if (heicPdf.getPageCount() !== 1) {
     throw new Error(`HEIC produced ${heicPdf.getPageCount()} pages`);
   }
+  // A broken file must fail the merge instead of being left out.
+  const broken = URL.createObjectURL(new Blob(['%PDF-1.4 broken'], { type: 'application/pdf' }));
+  const outcome = await combinePDFs([await load('document_1.pdf'), broken]).then(() => 'merged', () => 'failed');
+  if (outcome !== 'failed') {
+    throw new Error('A broken PDF was silently left out of the merge');
+  }
   return 'SMOKE_OK';
 })()
   .catch((error) => `SMOKE_FAILED ${error.stack || error}`)

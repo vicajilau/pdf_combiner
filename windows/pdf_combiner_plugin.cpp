@@ -160,9 +160,18 @@ namespace pdf_combiner {
         int total_pages = 0;
         for (const auto& input_path : input_paths) {
             FPDF_DOCUMENT doc = FPDF_LoadDocument(input_path.c_str(), nullptr);
-            if (!doc) continue;
+            if (!doc) {
+                FPDF_CloseDocument(new_doc);
+                result->Error("document_loading_failed", "Failed to load document: " + input_path);
+                return;
+            }
             int page_count = FPDF_GetPageCount(doc);
-            FPDF_ImportPages(new_doc, doc, nullptr, total_pages);
+            if (!FPDF_ImportPages(new_doc, doc, nullptr, total_pages)) {
+                FPDF_CloseDocument(doc);
+                FPDF_CloseDocument(new_doc);
+                result->Error("page_import_failed", "Failed to import the pages of: " + input_path);
+                return;
+            }
             total_pages += page_count;
             FPDF_CloseDocument(doc);
         }
