@@ -1,5 +1,10 @@
 ## 6.4.0
 
+### Web
+
+* **Security:** updated PDF.js from 2.16.105 to 4.10.38, which fixes [CVE-2024-4367](https://github.com/mozilla/pdf.js/security/advisories/GHSA-wgrm-67xf-hhpq) (arbitrary JavaScript execution when opening a malicious PDF). It is now loaded from `cdn.jsdelivr.net`.
+* Pinned `heic2any` to 0.0.4.
+
 ### Images from PDF
 
 * `rescale` now takes effect on web. It was ignored there.
@@ -12,6 +17,7 @@
 ### Linux and Windows
 
 * Updated PDFium from 135.0.7033.0 to 162.0.8244.0.
+* Added the licenses of PDFium and its dependencies in `third_party/pdfium`.
 
 ### Android
 

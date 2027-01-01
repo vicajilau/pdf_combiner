@@ -43,12 +43,15 @@ jobs:
 
       - name: Start iOS Simulator
         run: |
-          UDID=$(xcrun simctl list devices available | grep "iPhone 16 Pro" | head -n 1 | awk -F'[()]' '{print $2}')
+          # Use any available iPhone: the models installed on the runners change.
+          UDID=$(xcrun simctl list devices available | grep -E "^ +iPhone" | head -n 1 | grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}")
           if [ -z "$UDID" ]; then
-            echo "No available iPhone 16 Pro simulator found."
+            echo "No available iPhone simulator found."
+            xcrun simctl list devices available
             exit 1
           fi
           echo "Using simulator: $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           echo "Wait for iOS Simulator to Boot Completely"
           xcrun simctl bootstatus "$UDID" -b
@@ -61,19 +64,7 @@ jobs:
       - name: Ensure Flutter Detects the Simulator
         run: flutter devices
 
-      - name: Wait for Simulator to be Fully Ready
-        run: |
-          echo "Waiting for simulator to be responsive..."
-          for i in {1..30}; do
-            if xcrun simctl list devices | grep "Booted" | grep "$UDID"; then
-              echo "Simulator is ready!"
-              break
-            fi
-            echo "Waiting..."
-            sleep 5
-          done
-
       - name: Run Integration Tests
         run: |
           cd example
-          flutter test integration_test -d "iPhone 16 Pro" --timeout=none --verbose
+          flutter test integration_test -d "$UDID" --timeout=none --verbose
