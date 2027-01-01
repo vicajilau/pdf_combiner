@@ -2,6 +2,14 @@ import UIKit
 import AVFoundation
 
 extension UIImage {
+    /// The image with the orientation of its EXIF data applied to its pixels.
+    func upright() -> UIImage {
+        guard imageOrientation != .up else { return self }
+        return UIGraphicsImageRenderer(size: size, format: .pixels).image { _ in
+            draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+
     /// Merge vertically a list of images
     ///
     /// - Parameters:

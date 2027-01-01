@@ -8,6 +8,8 @@
 #include <memory>
 #include <string>
 
+#include "background_runner.h"
+
 namespace pdf_combiner {
 
 // Helper function declaration - Ahora convierte a PNG usando ImageMagick
@@ -39,6 +41,8 @@ class PdfCombinerPlugin : public flutter::Plugin {
   void create_images_from_pdf(const flutter::EncodableMap& args,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
+ private:
+  std::unique_ptr<BackgroundRunner> runner_;
 };
 
 }  // namespace pdf_combiner

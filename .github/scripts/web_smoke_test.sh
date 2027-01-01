@@ -76,6 +76,33 @@ cp example/assets/document_1.pdf example/assets/document_2.pdf example/assets/sa
       throw new Error(`rescale ${JSON.stringify(rescale)}: ${size} instead of ${expected}`);
     }
   }
+  // A photo stored sideways, as phones do, is placed upright. Its left half is
+  // black, so turned 90 degrees clockwise the black half has to be on top.
+  const canvas = document.createElement('canvas');
+  canvas.width = 40;
+  canvas.height = 20;
+  const context = canvas.getContext('2d');
+  context.fillStyle = 'white';
+  context.fillRect(0, 0, 40, 20);
+  context.fillStyle = 'black';
+  context.fillRect(0, 0, 20, 20);
+  const plain = new Uint8Array(await (await new Promise((r) => canvas.toBlob(r, 'image/jpeg'))).arrayBuffer());
+  // An APP1 segment with a little endian TIFF header and orientation 6.
+  const exif = [0xff, 0xe1, 0, 34, 69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0,
+    1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0];
+  const photo = URL.createObjectURL(new Blob(
+    [plain.slice(0, 2), new Uint8Array(exif), plain.slice(2)], { type: 'image/jpeg' }));
+  const fromPhoto = await createPdfFromImages([photo], { rescale: { width: 0, height: 0 } });
+  const [sideways] = await convertPdfToImages(fromPhoto, { width: 20, height: 0 });
+  const bitmap = await createImageBitmap(await (await fetch(sideways)).blob());
+  const probe = document.createElement('canvas');
+  probe.width = bitmap.width;
+  probe.height = bitmap.height;
+  probe.getContext('2d').drawImage(bitmap, 0, 0);
+  const redAt = (x, y) => probe.getContext('2d').getImageData(x, y, 1, 1).data[0];
+  if (bitmap.height !== 40 || redAt(10, 10) > 60 || redAt(10, 30) < 200) {
+    throw new Error(`EXIF orientation: ${bitmap.width}x${bitmap.height}, ${redAt(10, 10)}, ${redAt(10, 30)}`);
+  }
   // A broken file must fail the merge instead of being left out.
   const broken = URL.createObjectURL(new Blob(['%PDF-1.4 broken'], { type: 'application/pdf' }));
   const outcome = await combinePDFs([await load('document_1.pdf'), broken]).then(() => 'merged', () => 'failed');

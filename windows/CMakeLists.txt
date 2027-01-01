@@ -11,6 +11,8 @@ set(PLUGIN_NAME "pdf_combiner_plugin")
 # Plugin Sources
 # =========================
 list(APPEND PLUGIN_SOURCES
+        "background_runner.cpp"
+        "background_runner.h"
         "pdf_combiner_plugin.cpp"
         "pdf_combiner_plugin.h"
         "save_bitmap_to_png.cpp"

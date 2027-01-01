@@ -345,6 +345,86 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 
+  group('Platform Integration Tests', () {
+    testWidgets('Test a photo stored sideways is placed upright', (
+      tester,
+    ) async {
+      final helper = TestFileHelper([]);
+      await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath();
+
+      // A JPEG of 100x200 with the top half black.
+      final images = await PdfCombiner.createImagesFromPDF(
+        input: MergeInput.bytes(
+          _buildPdf([
+            (width: 100, height: 100, rotation: 0, black: true),
+            (width: 100, height: 100, rotation: 0, black: false),
+          ]),
+        ),
+        outputDirPath: outputPath,
+        config: const ImageFromPdfConfig(
+          rescale: ImageScale(width: 100, height: 0),
+          format: ImageFormat.jpeg(),
+          createOneImage: true,
+        ),
+      );
+      // Turning it 90 degrees clockwise puts the black half on the right.
+      final photo = _withOrientation(
+        await File(images.single).readAsBytes(),
+        6,
+      );
+
+      final pdf = await PdfCombiner.createPDFFromMultipleImages(
+        inputs: [MergeInput.bytes(photo)],
+        outputPath: '$outputPath/upright.pdf',
+      );
+      final rendered = await PdfCombiner.createImagesFromPDF(
+        input: MergeInput.path(pdf),
+        outputDirPath: outputPath,
+        config: const ImageFromPdfConfig(
+          rescale: ImageScale(width: 200, height: 0),
+        ),
+      );
+      final image = await _decodeImage(rendered.single);
+      final pixels = (await image.toByteData())!;
+      int redAt(int x, int y) => pixels.getUint8((y * image.width + x) * 4);
+
+      expect(image.height, closeTo(100, 2));
+      expect(redAt(50, 50), greaterThan(200));
+      expect(redAt(150, 50), lessThan(60));
+    }, timeout: Timeout.none);
+
+    testWidgets('Test paths with non-ASCII characters', (tester) async {
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/image_1.jpeg',
+      ]);
+      final inputPaths = await helper.prepareInputFiles();
+      final folder = await Directory(
+        '${await helper.getOutputFilePath()}/José ñandú 中文',
+      ).create(recursive: true);
+      final pdf = await File(inputPaths[0]).copy('${folder.path}/canción.pdf');
+      final photo = await File(inputPaths[1]).copy('${folder.path}/año.jpeg');
+
+      final fromImage = await PdfCombiner.createPDFFromMultipleImages(
+        inputs: [MergeInput.path(photo.path)],
+        outputPath: '${folder.path}/imágenes.pdf',
+      );
+      final merged = await PdfCombiner.mergeMultiplePDFs(
+        inputs: [MergeInput.path(pdf.path), MergeInput.path(fromImage)],
+        outputPath: '${folder.path}/unión.pdf',
+      );
+      final images = await PdfCombiner.createImagesFromPDF(
+        input: MergeInput.path(merged),
+        outputDirPath: folder.path,
+        config: const ImageFromPdfConfig(maxPages: 1),
+      );
+
+      expect(await File(merged).length(), greaterThan(0));
+      expect(await File(images.single).length(), greaterThan(0));
+    }, timeout: Timeout.none);
+  });
+
   group('mergeMultiplePDFs Integration Tests', () {
     testWidgets('Test merging again replaces the previous file', (
       tester,
@@ -506,6 +586,22 @@ void main() {
 Future<ui.Image> _decodeImage(String path) async {
   final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
   return (await codec.getNextFrame()).image;
+}
+
+/// Adds an EXIF segment with the orientation to a JPEG.
+Uint8List _withOrientation(Uint8List jpeg, int orientation) {
+  final segment = [
+    ...[0xFF, 0xE1, 0, 34, ...'Exif'.codeUnits, 0, 0],
+    // Little endian TIFF header and a directory with the orientation.
+    ...[0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0],
+    ...[0x12, 0x01, 3, 0, 1, 0, 0, 0, orientation, 0, 0, 0],
+    ...[0, 0, 0, 0],
+  ];
+  return Uint8List.fromList([
+    ...jpeg.sublist(0, 2),
+    ...segment,
+    ...jpeg.sublist(2),
+  ]);
 }
 
 /// Builds a PDF with the given pages, each one blank or filled in black.
