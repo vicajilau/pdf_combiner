@@ -7,6 +7,7 @@
 ### Linux and Windows
 
 * Updated PDFium from 135.0.7033.0 to 162.0.8244.0.
+* Added the licenses of PDFium and its dependencies in `third_party/pdfium`.
 
 ### Android
 
