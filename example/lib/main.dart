@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pdf_combiner_example/utils/theme.dart';
 import 'package:pdf_combiner_example/views/pdf_combiner_screen.dart';
 

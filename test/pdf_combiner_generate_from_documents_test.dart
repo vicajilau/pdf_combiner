@@ -20,12 +20,9 @@ void main() {
 
     setUp(() async {
       testFile1 = File(testFilePath1);
-      await testFile1.writeAsBytes(Uint8List.fromList([
-        0x25,
-        0x50,
-        0x44,
-        0x46,
-      ]));
+      await testFile1.writeAsBytes(
+        Uint8List.fromList([0x25, 0x50, 0x44, 0x46]),
+      );
     });
 
     tearDown(() async {
@@ -133,9 +130,7 @@ void main() {
           outputPath: 'output/path.pdf',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });
@@ -168,15 +163,11 @@ void main() {
 
       expect(
         () => PdfCombiner.generatePDFFromDocuments(
-          inputs: [
-            MergeInput.path('example/assets/image_1.jpeg'),
-          ],
+          inputs: [MergeInput.path('example/assets/image_1.jpeg')],
           outputPath: 'output/path.pdf',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });

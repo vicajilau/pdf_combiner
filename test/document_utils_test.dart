@@ -85,46 +85,57 @@ void main() {
       expect(path, './example/assets/temp');
     });
 
-    test('returns Directory.systemTemp.path when PdfCombiner.isMock = false',
-        () {
-      PdfCombiner.isMock = false;
+    test(
+      'returns Directory.systemTemp.path when PdfCombiner.isMock = false',
+      () {
+        PdfCombiner.isMock = false;
 
-      final path = MockDocumentUtils.getTemporalFolderPath();
+        final path = MockDocumentUtils.getTemporalFolderPath();
 
-      expect(path, "./example/assets/temp");
-    });
+        expect(path, "./example/assets/temp");
+      },
+    );
   });
 
   group('removeTemporalFiles', () {
-    test('does not delete anything when isMock = true (skips the loop)',
-        () async {
-      PdfCombiner.isMock = true;
-      final mockTemp = MockDocumentUtils.getTemporalFolderPath();
-      final fileInMockTemp = p.join(mockTemp, 'will_not_be_deleted.tmp');
+    test(
+      'does not delete anything when isMock = true (skips the loop)',
+      () async {
+        PdfCombiner.isMock = true;
+        final mockTemp = MockDocumentUtils.getTemporalFolderPath();
+        final fileInMockTemp = p.join(mockTemp, 'will_not_be_deleted.tmp');
 
-      final file = await createFileWithBytes(fileInMockTemp, [1, 2, 3]);
+        final file = await createFileWithBytes(fileInMockTemp, [1, 2, 3]);
 
-      DocumentUtils.removeTemporalFiles([fileInMockTemp]);
+        DocumentUtils.removeTemporalFiles([fileInMockTemp]);
 
-      expect(File(fileInMockTemp).existsSync(), isTrue);
+        expect(File(fileInMockTemp).existsSync(), isTrue);
 
-      await file.delete();
-    });
+        await file.delete();
+      },
+    );
 
     test('deletes file when isMock = false and the file exists', () async {
       PdfCombiner.isMock = false;
-      final tempDir =
-          await Directory.systemTemp.createTemp('doc_utils_test_delete_');
+      final tempDir = await Directory.systemTemp.createTemp(
+        'doc_utils_test_delete_',
+      );
       final filePath = p.join(tempDir.path, 'file_to_delete.tmp');
       final file = await createFileWithBytes(filePath, [1, 2, 3]);
 
-      expect(file.existsSync(), isTrue,
-          reason: "File should exist before deletion");
+      expect(
+        file.existsSync(),
+        isTrue,
+        reason: "File should exist before deletion",
+      );
 
       DocumentUtils.removeTemporalFiles([filePath]);
 
-      expect(file.existsSync(), isFalse,
-          reason: "File should have been deleted");
+      expect(
+        file.existsSync(),
+        isFalse,
+        reason: "File should have been deleted",
+      );
 
       await tempDir.delete(recursive: true);
     });
@@ -137,15 +148,20 @@ void main() {
       final insidePath = p.join(tempDir.path, 'to_delete.tmp');
 
       // Outside system temp: we use the current project directory
-      final outsidePath =
-          p.join(Directory.current.path, 'should_not_be_deleted.tmp');
+      final outsidePath = p.join(
+        Directory.current.path,
+        'should_not_be_deleted.tmp',
+      );
       final outsideFile = await createFileWithBytes(outsidePath, [9, 9, 9]);
 
       // We also test a non-existent path that DOES start with systemTemp
       final nonExistentInside = p.join(tempDir.path, 'non_existent.tmp');
 
-      DocumentUtils.removeTemporalFiles(
-          [insidePath, outsidePath, nonExistentInside]);
+      DocumentUtils.removeTemporalFiles([
+        insidePath,
+        outsidePath,
+        nonExistentInside,
+      ]);
 
       // It should have deleted the one inside systemTemp
       expect(File(insidePath).existsSync(), isFalse);
@@ -206,8 +222,9 @@ void main() {
 
   group('isImage', () {
     test('true for PNG', () async {
-      final tempDir =
-          await Directory.systemTemp.createTemp('doc_utils_img_png_');
+      final tempDir = await Directory.systemTemp.createTemp(
+        'doc_utils_img_png_',
+      );
       final pngPath = p.join(tempDir.path, 'img.png');
       await createFileWithBytes(pngPath, pngBytes);
 
@@ -218,8 +235,9 @@ void main() {
     });
 
     test('true for JPG/JPEG', () async {
-      final tempDir =
-          await Directory.systemTemp.createTemp('doc_utils_img_jpg_');
+      final tempDir = await Directory.systemTemp.createTemp(
+        'doc_utils_img_jpg_',
+      );
       final jpgPath = p.join(tempDir.path, 'img.jpg');
       await createFileWithBytes(jpgPath, jpgBytes);
 
@@ -230,8 +248,9 @@ void main() {
     });
 
     test('false for PDF', () async {
-      final tempDir =
-          await Directory.systemTemp.createTemp('doc_utils_img_pdf_');
+      final tempDir = await Directory.systemTemp.createTemp(
+        'doc_utils_img_pdf_',
+      );
       final pdfPath = p.join(tempDir.path, 'doc.pdf');
       await createFileWithBytes(pdfPath, pdfBytes);
 
@@ -242,8 +261,10 @@ void main() {
     });
 
     test('throws when path does not exist', () async {
-      final nonExistent =
-          p.join(Directory.systemTemp.path, 'no_such_image.png');
+      final nonExistent = p.join(
+        Directory.systemTemp.path,
+        'no_such_image.png',
+      );
       expect(
         () => DocumentUtils.isImage(MergeInput.path(nonExistent)),
         throwsA(isA<Exception>()),

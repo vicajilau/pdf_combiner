@@ -1,5 +1,5 @@
 import 'package:file_magic_number/file_magic_number.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:open_file/open_file.dart';
 import 'package:pdf_combiner/models/merge_input.dart';
 import 'package:pdf_combiner/utils/document_utils.dart';
@@ -37,17 +37,19 @@ class _FileTypeIconState extends State<FileTypeIcon> {
   void _initFuture() {
     _fileTypeFuture = switch (widget.input.type) {
       MergeInputType.bytes => Future.value(
-          FileMagicNumber.detectFileTypeFromBytes(widget.input.bytes!)),
-      MergeInputType.path =>
-        FileMagicNumber.detectFileTypeFromPathOrBlob(widget.input.path!),
+        FileMagicNumber.detectFileTypeFromBytes(widget.input.bytes!),
+      ),
+      MergeInputType.path => FileMagicNumber.detectFileTypeFromPathOrBlob(
+        widget.input.path!,
+      ),
       MergeInputType.url => () async {
-          try {
-            final bytes = await DocumentUtils.getUrlBytes(widget.input.url!);
-            return FileMagicNumber.detectFileTypeFromBytes(bytes);
-          } catch (_) {
-            return FileMagicNumberType.unknown;
-          }
-        }(),
+        try {
+          final bytes = await DocumentUtils.getUrlBytes(widget.input.url!);
+          return FileMagicNumber.detectFileTypeFromBytes(bytes);
+        } catch (_) {
+          return FileMagicNumberType.unknown;
+        }
+      }(),
     };
   }
 
@@ -64,27 +66,28 @@ class _FileTypeIconState extends State<FileTypeIcon> {
         }
       },
       child: FutureBuilder<FileMagicNumberType>(
-          future: _fileTypeFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const CircularProgressIndicator();
-            } else if (snapshot.hasError) {
-              return const Icon(Icons.error);
-            } else {
-              switch (snapshot.data) {
-                case FileMagicNumberType.png:
-                  return Image.asset("assets/files/png_file.png");
-                case FileMagicNumberType.jpg:
-                  return Image.asset("assets/files/jpg_file.png");
-                case FileMagicNumberType.pdf:
-                  return Image.asset("assets/files/pdf_file.png");
-                case FileMagicNumberType.heic:
-                  return Image.asset("assets/files/heic_file.png");
-                default:
-                  return Image.asset("assets/files/unknown_file.png");
-              }
+        future: _fileTypeFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const CircularProgressIndicator();
+          } else if (snapshot.hasError) {
+            return const Icon(Icons.error);
+          } else {
+            switch (snapshot.data) {
+              case FileMagicNumberType.png:
+                return Image.asset("assets/files/png_file.png");
+              case FileMagicNumberType.jpg:
+                return Image.asset("assets/files/jpg_file.png");
+              case FileMagicNumberType.pdf:
+                return Image.asset("assets/files/pdf_file.png");
+              case FileMagicNumberType.heic:
+                return Image.asset("assets/files/heic_file.png");
+              default:
+                return Image.asset("assets/files/unknown_file.png");
             }
-          }),
+          }
+        },
+      ),
     );
   }
 }
