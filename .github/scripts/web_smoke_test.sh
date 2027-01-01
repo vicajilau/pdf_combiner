@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs pdf_combiner.js in headless Chrome against the CDN libraries that the web
-# implementation loads: merges two PDFs, renders them and builds a PDF back.
+# implementation loads: merges two PDFs, renders them, builds a PDF back and
+# converts a HEIC image into a PDF.
 # Requires: python3, curl and Chrome (or set CHROME to another Chromium binary).
 set -euo pipefail
 
@@ -21,7 +22,7 @@ cleanup() {
 trap cleanup EXIT
 
 cp lib/web/assets/js/pdf_combiner.js "$dir/"
-cp example/assets/document_1.pdf example/assets/document_2.pdf "$dir/"
+cp example/assets/document_1.pdf example/assets/document_2.pdf example/assets/sample.heic "$dir/"
 
 {
   echo '<!DOCTYPE html><html><body>'
@@ -41,6 +42,14 @@ cp example/assets/document_1.pdf example/assets/document_2.pdf "$dir/"
   const size = (await (await fetch(rebuilt)).blob()).size;
   if (pages.length < 2 || stitched.length !== 1 || size === 0) {
     throw new Error(`pages=${pages.length} stitched=${stitched.length} size=${size}`);
+  }
+  // Exercises heic2any. The type is what tells the plugin that it is a HEIC.
+  const heic = await (await fetch('sample.heic')).arrayBuffer();
+  const heicUrl = URL.createObjectURL(new Blob([heic], { type: 'image/heic' }));
+  const fromHeic = await createPdfFromImages([heicUrl], { rescale: { width: 0, height: 0 } });
+  const heicPdf = await PDFLib.PDFDocument.load(await (await fetch(fromHeic)).arrayBuffer());
+  if (heicPdf.getPageCount() !== 1) {
+    throw new Error(`HEIC produced ${heicPdf.getPageCount()} pages`);
   }
   return 'SMOKE_OK';
 })()
