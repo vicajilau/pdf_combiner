@@ -1,9 +1,24 @@
 name: ⭐ Integration Test ⭐ Windows
 
 on:
+  pull_request:
+    paths: &paths
+      - 'lib/**'
+      - '!lib/web/**'
+      - '!lib/pdf_combiner_web.dart'
+      - 'pubspec.yaml'
+      - 'example/lib/**'
+      - 'example/integration_test/**'
+      - 'example/assets/**'
+      - 'example/pubspec.*'
+      - 'windows/**'
+      - 'example/windows/**'
+      - '.github/workflows/windows_integration_test.yml'
   push:
-    paths-ignore:
-      - '**.md'
+    branches:
+      - main
+    paths: *paths
+  workflow_dispatch:
 
 jobs:
   Testing:
