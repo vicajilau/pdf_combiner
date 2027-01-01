@@ -13,6 +13,7 @@ import 'package:web/web.dart' as web;
 /// with both native and web platforms.
 class DocumentUtils {
   static String _temporalDir = '';
+  static int _temporalFileCount = 0;
 
   /// Removes a list of temporary files (blob URLs) on web.
   static void removeTemporalFiles(List<String> paths) {
@@ -61,6 +62,11 @@ class DocumentUtils {
   static void clearCache() {
     _downloadedUrlBytesCache.clear();
   }
+
+  /// Returns a name for a temporary file that has not been given before.
+  static String temporalFileName(String prefix, String extension) =>
+      '${prefix}_${DateTime.now().microsecondsSinceEpoch}_'
+      '${_temporalFileCount++}$extension';
 
   static Future<bool> isPDF(MergeInput input) async {
     final FileMagicNumberType fileType;

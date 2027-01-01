@@ -86,7 +86,9 @@ class PdfCombiner {
         if (isImage) {
           final response = await PdfCombiner.createPDFFromMultipleImages(
             inputs: [input],
-            outputPath: '${DocumentUtils.getTemporalFolderPath()}/$i.pdf',
+            outputPath:
+                '${DocumentUtils.getTemporalFolderPath()}/'
+                '${DocumentUtils.temporalFileName('image_page', '.pdf')}',
           );
           temporalPaths.add(response);
 
