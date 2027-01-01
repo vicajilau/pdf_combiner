@@ -40,10 +40,8 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     _scriptsLoadFuture = completer.future;
 
     final scripts = [
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js',
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js',
       'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
-      'https://unpkg.com/heic2any/dist/heic2any.min.js',
+      'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js',
       'assets/packages/pdf_combiner/lib/web/assets/js/pdf_combiner.js',
     ];
 
