@@ -1,5 +1,10 @@
 ## 6.4.0
 
+### Images from PDF
+
+* `rescale` now takes effect on web. It was ignored there.
+* Pages are rendered on a white background on Android and Linux instead of a transparent one.
+
 ### API
 
 * `package:pdf_combiner/pdf_combiner.dart` now exports the models and `PdfCombinerException`, so a single import is enough.

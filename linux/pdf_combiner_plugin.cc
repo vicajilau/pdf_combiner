@@ -466,6 +466,7 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             return FL_METHOD_RESPONSE(fl_method_error_response_new(
                     "bitmap_creation_failed", "Failed to create combined bitmap", nullptr));
         }
+        FPDFBitmap_FillRect(combined_bitmap, 0, 0, total_width, total_height, 0xFFFFFFFF);
 
         int current_y = 0;
 
@@ -520,7 +521,8 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
                         "bitmap_creation_failed", "Failed to create bitmap", nullptr));
             }
 
-            // Render the page into the bitmap
+            // Render the page into the bitmap, on a white background
+            FPDFBitmap_FillRect(bitmap, 0, 0, width, height, 0xFFFFFFFF);
             FPDF_RenderPageBitmap(bitmap, page, 0, 0, (int)width, (int)height, 0, FPDF_ANNOT);
 
             // Save the bitmap to a PNG file

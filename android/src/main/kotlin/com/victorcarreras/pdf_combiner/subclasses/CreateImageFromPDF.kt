@@ -2,6 +2,7 @@ package com.victorcarreras.pdf_combiner.subclasses
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -48,6 +49,8 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                         for (pageIndex in 0 until pageCount) {
                             val page = renderer.openPage(pageIndex)
                             var bitmap = createBitmap(page.width, page.height)
+                            // PdfRenderer draws on a transparent background.
+                            bitmap.eraseColor(Color.WHITE)
                             page.render(
                                 bitmap,
                                 null,
