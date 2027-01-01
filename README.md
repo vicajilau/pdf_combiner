@@ -343,6 +343,8 @@ The `ImageFromPdfConfig` class is used to configure how images are processed bef
 
 - `rescale` (default: `ImageScale.original`): Defines the scaling configuration for the images.
 - `compression` (default: `ImageCompression.none`): Sets the compression level for image, affecting file size quality and clarity.
+
+Set only one side of `rescale` (the other one to `0`) to keep the aspect ratio of each page, for example `ImageScale(width: 200, height: 0)` for a thumbnail.
 - `createOneImage` (default: `false`): If you want to create a single image with all pages of the PDF or if you want one image per page.
 - `maxPages` (default: `null`): Renders only the first pages of the PDF. Use `1` to get a preview without rendering the whole document.
 

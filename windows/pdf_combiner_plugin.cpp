@@ -316,8 +316,15 @@ namespace pdf_combiner {
             std::vector<double> p_widths(page_count), p_heights(page_count);
             for (int i = 0; i < page_count; ++i) {
                 pages[i] = FPDF_LoadPage(doc, i);
-                double w = (max_width != 0) ? (double)max_width : FPDF_GetPageWidth(pages[i]);
-                double h = (max_height != 0) ? (double)max_height : FPDF_GetPageHeight(pages[i]);
+                const double page_width = FPDF_GetPageWidth(pages[i]);
+                const double page_height = FPDF_GetPageHeight(pages[i]);
+                double w = page_width;
+                double h = page_height;
+                // A side set to 0 follows the aspect ratio of the page.
+                if (max_width != 0 || max_height != 0) {
+                    w = max_width != 0 ? (double)max_width : (std::max)(1.0, max_height * page_width / page_height);
+                    h = max_height != 0 ? (double)max_height : (std::max)(1.0, max_width * page_height / page_width);
+                }
                 p_widths[i] = w; p_heights[i] = h;
                 total_width = (total_width > (int)w) ? total_width : (int)w;
                 total_height += (int)h;
@@ -338,8 +345,15 @@ namespace pdf_combiner {
         } else {
             for (int i = 0; i < page_count; ++i) {
                 FPDF_PAGE page = FPDF_LoadPage(doc, i);
-                int w = (max_width != 0) ? max_width : (int)FPDF_GetPageWidth(page);
-                int h = (max_height != 0) ? max_height : (int)FPDF_GetPageHeight(page);
+                const double page_width = FPDF_GetPageWidth(page);
+                const double page_height = FPDF_GetPageHeight(page);
+                int w = (int)page_width;
+                int h = (int)page_height;
+                // A side set to 0 follows the aspect ratio of the page.
+                if (max_width != 0 || max_height != 0) {
+                    w = max_width != 0 ? max_width : (std::max)(1, (int)(max_height * page_width / page_height));
+                    h = max_height != 0 ? max_height : (std::max)(1, (int)(max_width * page_height / page_width));
+                }
                 FPDF_BITMAP bitmap = FPDFBitmap_Create(w, h, 1);
                 FPDFBitmap_FillRect(bitmap, 0, 0, w, h, 0xFFFFFFFF);
                 FPDF_RenderPageBitmap(bitmap, page, 0, 0, w, h, 0, FPDF_ANNOT);

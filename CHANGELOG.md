@@ -2,6 +2,7 @@
 
 ### Images from PDF
 
+* `rescale` with one side set to `0` now keeps the aspect ratio of each page, for example to build thumbnails.
 * `rescale` now takes effect on web. It was ignored there.
 * Pages are rendered on a white background on Android and Linux instead of a transparent one.
 

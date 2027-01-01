@@ -446,9 +446,11 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             double width = FPDF_GetPageWidth(page);
             double height = FPDF_GetPageHeight(page);
 
+            // A side set to 0 follows the aspect ratio of the page.
             if (max_width != 0 || max_height != 0) {
-                width = (double)max_width;
-                height = (double)max_height;
+                const double ratio = height / width;
+                width = max_width != 0 ? (double)max_width : std::max(1.0, max_height / ratio);
+                height = max_height != 0 ? (double)max_height : std::max(1.0, max_width * ratio);
             }
 
             pages[i] = page;
@@ -502,14 +504,14 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             FPDF_PAGE page = FPDF_LoadPage(doc, i);
             if (!page) continue;
 
-            int width, height;
+            const double page_width = FPDF_GetPageWidth(page);
+            const double page_height = FPDF_GetPageHeight(page);
+            int width = (int)page_width;
+            int height = (int)page_height;
+            // A side set to 0 follows the aspect ratio of the page.
             if (max_width != 0 || max_height != 0) {
-                width = max_width;
-                height = max_height;
-            } else {
-                // Get the size of the page
-                width = (int)FPDF_GetPageWidth(page);
-                height = (int)FPDF_GetPageHeight(page);
+                width = max_width != 0 ? (int)max_width : std::max(1, (int)(max_height * page_width / page_height));
+                height = max_height != 0 ? (int)max_height : std::max(1, (int)(max_width * page_height / page_width));
             }
 
             // Create a bitmap of the appropriate size

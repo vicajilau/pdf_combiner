@@ -57,8 +57,14 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                                 null,
                                 PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY
                             )
-                            val targetWidth = config.rescale.maxWidth
-                            val targetHeight = config.rescale.maxHeight
+                            var targetWidth = config.rescale.maxWidth
+                            var targetHeight = config.rescale.maxHeight
+                            // A side set to 0 follows the aspect ratio of the page.
+                            if (targetWidth > 0 && targetHeight == 0) {
+                                targetHeight = (targetWidth * page.height / page.width).coerceAtLeast(1)
+                            } else if (targetHeight > 0 && targetWidth == 0) {
+                                targetWidth = (targetHeight * page.width / page.height).coerceAtLeast(1)
+                            }
                             if (targetWidth > 0 && targetHeight > 0) {
                                 val scaledBitmap = bitmap.scale(targetWidth, targetHeight)
                                 if (scaledBitmap != bitmap) {
