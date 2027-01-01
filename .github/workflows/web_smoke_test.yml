@@ -1,0 +1,24 @@
+name: 🌐 Web Smoke Test
+
+on:
+  pull_request:
+    paths: &paths
+      - 'lib/web/**'
+      - 'lib/pdf_combiner_web.dart'
+      - '.github/scripts/web_smoke_test.sh'
+      - '.github/workflows/web_smoke_test.yml'
+  push:
+    branches:
+      - main
+    paths: *paths
+  workflow_dispatch:
+
+jobs:
+  Testing:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run pdf_combiner.js in headless Chrome
+        run: .github/scripts/web_smoke_test.sh

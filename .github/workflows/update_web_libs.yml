@@ -1,0 +1,55 @@
+name: Update Web Libraries
+
+on:
+  schedule:
+    - cron: '0 7 1 * *' # Monthly, on the 1st at 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-web-libs
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      # A personal access token is needed for the CI workflows to run on the
+      # pull request: pushes made with GITHUB_TOKEN do not trigger them.
+      GH_TOKEN: ${{ secrets.PDFIUM_PR_TOKEN || github.token }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ env.GH_TOKEN }}
+
+      - name: Update library versions
+        env:
+          SUMMARY_FILE: ${{ runner.temp }}/summary.md
+        run: .github/scripts/update_web_libs.sh
+
+      - name: Open pull request
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            exit 0
+          fi
+          # One branch per set of versions, so the same update is not proposed twice.
+          branch="deps/web-libs-$(git diff | sha256sum | cut -c1-8)"
+          if [ -n "$(git ls-remote --heads origin "$branch")" ]; then
+            echo "Branch $branch already exists."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "build(deps): update web libraries"
+          git push origin "$branch"
+          gh pr create \
+            --base "${{ github.event.repository.default_branch }}" \
+            --head "$branch" \
+            --title "build(deps): update web libraries" \
+            --body "Updates the JavaScript libraries loaded from a CDN by the web implementation:
+
+          $(cat "${{ runner.temp }}/summary.md")"
