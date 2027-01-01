@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Runs pdf_combiner.js in headless Chrome against the CDN libraries that the web
+# implementation loads: merges two PDFs, renders them and builds a PDF back.
+# Requires: python3, curl and Chrome (or set CHROME to another Chromium binary).
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+chrome="${CHROME:-google-chrome}"
+port="${PORT:-8765}"
+dir="$(mktemp -d)"
+server=""
+browser=""
+cleanup() {
+  kill $browser $server 2>/dev/null || true
+  wait 2>/dev/null || true
+  rm -rf "$dir"
+}
+trap cleanup EXIT
+
+cp lib/web/assets/js/pdf_combiner.js "$dir/"
+cp example/assets/document_1.pdf example/assets/document_2.pdf "$dir/"
+
+{
+  echo '<!DOCTYPE html><html><body>'
+  # The same script URLs the plugin injects.
+  grep -oE "'https://[^']+\.js'" lib/pdf_combiner_web.dart | tr -d "'" |
+    sed -E 's#.*#<script src="&"></script>#'
+  cat <<'HTML'
+<script src="pdf_combiner.js"></script>
+<script>
+(async () => {
+  const load = async (file) => URL.createObjectURL(await (await fetch(file)).blob());
+  const config = { width: 0, height: 0, compression: 0 };
+  const merged = await combinePDFs([await load('document_1.pdf'), await load('document_2.pdf')]);
+  const pages = await convertPdfToImages(merged, config);
+  const stitched = await pdfToImage(merged, config);
+  const rebuilt = await createPdfFromImages(pages, { rescale: { width: 0, height: 0 } });
+  const size = (await (await fetch(rebuilt)).blob()).size;
+  if (pages.length < 2 || stitched.length !== 1 || size === 0) {
+    throw new Error(`pages=${pages.length} stitched=${stitched.length} size=${size}`);
+  }
+  return 'SMOKE_OK';
+})()
+  .catch((error) => `SMOKE_FAILED ${error.stack || error}`)
+  .then((result) => fetch('/result', { method: 'POST', body: result }));
+</script></body></html>
+HTML
+} > "$dir/index.html"
+
+# Serves the page and stores the result that it posts back.
+cat > "$dir/server.py" <<'PYTHON'
+import functools, http.server, pathlib, sys
+
+root = pathlib.Path(sys.argv[2])
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        (root / "result.txt").write_bytes(body)
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+handler = functools.partial(Handler, directory=str(root))
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), handler).serve_forever()
+PYTHON
+python3 -I "$dir/server.py" "$port" "$dir" &
+server=$!
+curl -fs --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null "http://127.0.0.1:$port/index.html"
+
+"$chrome" --headless=new --disable-gpu --no-first-run --user-data-dir="$dir/profile" \
+  --remote-debugging-port=0 "http://127.0.0.1:$port/index.html" >/dev/null 2>&1 &
+browser=$!
+
+for _ in $(seq 120); do
+  [[ -f "$dir/result.txt" ]] && break
+  sleep 1
+done
+
+result="$(cat "$dir/result.txt" 2>/dev/null || echo "No result from the page after 120 seconds.")"
+if [[ "$result" != "SMOKE_OK" ]]; then
+  echo "$result"
+  exit 1
+fi
+echo "Web smoke test passed."
