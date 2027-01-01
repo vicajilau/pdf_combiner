@@ -47,5 +47,14 @@ cp "$work/linux-x64/lib/libpdfium.so" linux/libpdfium.so
 cp "$work/win-x64/bin/pdfium.dll" windows/pdfium.dll
 cp "$work/win-x64/lib/pdfium.dll.lib" windows/pdfium.dll.lib
 
+# Licenses of PDFium and its dependencies, required to redistribute the binaries.
+licenses="third_party/pdfium"
+rm -rf "$licenses"
+mkdir -p "$licenses/licenses"
+cp "$work/linux-x64/LICENSE" "$licenses/LICENSE"
+for platform in linux-x64 win-x64; do
+  cp "$work/$platform"/licenses/* "$licenses/licenses/"
+done
+
 echo "$latest" > "$version_file"
 echo "Updated PDFium to $latest."
