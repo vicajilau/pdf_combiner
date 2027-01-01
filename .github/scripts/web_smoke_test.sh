@@ -103,6 +103,13 @@ cp example/assets/document_1.pdf example/assets/document_2.pdf example/assets/sa
   if (bitmap.height !== 40 || redAt(10, 10) > 60 || redAt(10, 30) < 200) {
     throw new Error(`EXIF orientation: ${bitmap.width}x${bitmap.height}, ${redAt(10, 10)}, ${redAt(10, 30)}`);
   }
+  // Without rescale, an image has one pixel per point.
+  const [native] = await convertPdfToImages(await createPdfFromImages([pages[0]], { rescale: { width: 0, height: 0 } }), config);
+  const before = await createImageBitmap(await (await fetch(pages[0])).blob());
+  const after = await createImageBitmap(await (await fetch(native)).blob());
+  if (after.width !== before.width || after.height !== before.height) {
+    throw new Error(`round trip: ${after.width}x${after.height} instead of ${before.width}x${before.height}`);
+  }
   // A broken file must fail the merge instead of being left out.
   const broken = URL.createObjectURL(new Blob(['%PDF-1.4 broken'], { type: 'application/pdf' }));
   const outcome = await combinePDFs([await load('document_1.pdf'), broken]).then(() => 'merged', () => 'failed');

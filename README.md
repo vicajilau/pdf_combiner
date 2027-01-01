@@ -347,6 +347,8 @@ The `ImageFromPdfConfig` class is used to configure how images are processed bef
 - `format` (default: `ImageFormat.png()`): `ImageFormat.png()` creates lossless `.png` files. `ImageFormat.jpeg(quality: 80)` creates lighter `.jpg` files, with a quality from 1 to 100.
 
 Set only one side of `rescale` (the other one to `0`) to keep the aspect ratio of each page, for example `ImageScale(width: 200, height: 0)` for a thumbnail.
+
+With `ImageScale.original`, the images have one pixel per point of the page (72 pixels per inch). For sharper ones, ask for a larger size: `ImageScale(width: 1654, height: 0)` gives about 200 pixels per inch for an A4 page.
 - `createOneImage` (default: `false`): If you want to create a single image with all pages of the PDF or if you want one image per page.
 - `maxPages` (default: `null`): Renders only the first pages of the PDF. Use `1` to get a preview without rendering the whole document.
 
@@ -436,6 +438,8 @@ await PdfCombiner.createImagesFromPDF(
 ```
 
 JPEG images are saved with the `.jpg` extension.
+
+Without `rescale`, images now have one pixel per point of the page on every platform. Web used to double that size, and iOS and macOS multiplied it by the scale of the screen. Set `rescale` if you need larger images.
 
 Every failure is now thrown as a `PdfCombinerException`. If you were catching `PlatformException` or `FileSystemException`, catch `PdfCombinerException` instead and read the original error from its `cause`.
 

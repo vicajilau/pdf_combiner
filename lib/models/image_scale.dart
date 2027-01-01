@@ -1,7 +1,8 @@
 /// Represents an image scaling configuration with a specific width and height.
 ///
 /// When creating images from a PDF, setting only one side (the other one to `0`)
-/// keeps the aspect ratio of each page.
+/// keeps the aspect ratio of each page. With [original], the images have one
+/// pixel per point of the page, that is, 72 pixels per inch.
 class ImageScale {
   /// The target width of the scaled image.
   final int width;
