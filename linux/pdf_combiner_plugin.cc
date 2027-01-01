@@ -138,19 +138,22 @@ FlMethodResponse* merge_multiple_pdfs(FlValue* args) {
     return FL_METHOD_RESPONSE(fl_method_success_response_new(result));
 }
 
-std::string ProcessHeic(const std::string& path) {
+// Converts a HEIC image into a temporary JPEG and returns its path. Returns an
+// empty string, and the reason in error, if it cannot.
+std::string ProcessHeic(const std::string& path, std::string& error) {
 #ifdef HAS_HEIF
     heif_context* ctx = heif_context_alloc();
     heif_error err = heif_context_read_from_file(ctx, path.c_str(), nullptr);
-    if (err.code != heif_error_Ok) { heif_context_free(ctx); return ""; }
+    if (err.code != heif_error_Ok) { error = err.message; heif_context_free(ctx); return ""; }
 
     heif_image_handle* handle = nullptr;
     err = heif_context_get_primary_image_handle(ctx, &handle);
-    if (err.code != heif_error_Ok) { heif_context_free(ctx); return ""; }
+    if (err.code != heif_error_Ok) { error = err.message; heif_context_free(ctx); return ""; }
 
     heif_image* img = nullptr;
     err = heif_decode_image(handle, &img, heif_colorspace_RGB, heif_chroma_interleaved_RGB, nullptr);
     if (err.code != heif_error_Ok) {
+        error = err.message;
         heif_image_handle_release(handle);
         heif_context_free(ctx);
         return "";
@@ -167,8 +170,10 @@ std::string ProcessHeic(const std::string& path) {
     heif_image_release(img);
     heif_image_handle_release(handle);
     heif_context_free(ctx);
+    if (!success) error = "the converted image could not be written";
     return success ? out_jpg : "";
 #else
+    error = "the plugin was built without libheif";
     return "";
 #endif
 }
@@ -247,10 +252,11 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
                        path.find(".heif") != std::string::npos || path.find(".HEIF") != std::string::npos);
         
         if (is_heic) {
-            current_path = ProcessHeic(path);
+            std::string heic_error;
+            current_path = ProcessHeic(path, heic_error);
             if (current_path.empty()) {
                 FPDF_CloseDocument(new_doc);
-                return FL_METHOD_RESPONSE(fl_method_error_response_new("image_loading_failed", ("Failed to load HEIC image, which requires libheif: " + path).c_str(), nullptr));
+                return FL_METHOD_RESPONSE(fl_method_error_response_new("image_loading_failed", ("Failed to load HEIC image (" + heic_error + "): " + path).c_str(), nullptr));
             }
             is_temp = true;
         }
