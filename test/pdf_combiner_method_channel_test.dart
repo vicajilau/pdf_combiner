@@ -75,6 +75,7 @@ void main() {
               'width': 400,
               'compression': 0,
               'createOneImage': false,
+              'maxPages': 1,
             });
             return ['image1.png', 'image2.png'];
           }
@@ -87,6 +88,7 @@ void main() {
       config: ImageFromPdfConfig(
         rescale: ImageScale(width: 400, height: 400),
         createOneImage: false,
+        maxPages: 1,
       ),
     );
 

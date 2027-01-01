@@ -151,12 +151,13 @@ private extension PdfCombinerPlugin {
             completionHandler(.failure(PDFCombinerErrors.cannotReadFile(path))); return
         }
         
+        let maxPages = args["maxPages"] as? Int ?? pdfDocument.pageCount
         let compressionQuality = 1.0 - CGFloat(compression) / 100.0
         var pdfImagesPath: [String] = []
         var imagePages: [ImagePage] = []
         let group = DispatchGroup()
 
-        for pageNumber in 0..<pdfDocument.pageCount {
+        for pageNumber in 0..<min(pdfDocument.pageCount, maxPages) {
             autoreleasepool {
                 group.enter()
                 guard let pdfPage = pdfDocument.page(at: pageNumber) else {
@@ -186,8 +187,12 @@ private extension PdfCombinerPlugin {
                 image.unlockFocus()
                 
                 var resizedImage = image
-                if width > 0 && height > 0 {
-                    resizedImage = image.resize(width: width, height: height)
+                if width > 0 || height > 0 {
+                    // A side set to 0 follows the aspect ratio of the page.
+                    let ratio = renderSize.height / renderSize.width
+                    let targetWidth = width > 0 ? width : max(1, Int(CGFloat(height) / ratio))
+                    let targetHeight = height > 0 ? height : max(1, Int(CGFloat(width) * ratio))
+                    resizedImage = image.resize(width: targetWidth, height: targetHeight)
                 }
                 
                 if !createOneImage {

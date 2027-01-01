@@ -5,6 +5,12 @@
 * **Security:** updated PDF.js from 2.16.105 to 4.10.38, which fixes [CVE-2024-4367](https://github.com/mozilla/pdf.js/security/advisories/GHSA-wgrm-67xf-hhpq) (arbitrary JavaScript execution when opening a malicious PDF). It is now loaded from `cdn.jsdelivr.net`.
 * Pinned `heic2any` to 0.0.4.
 
+### Images from PDF
+
+* `rescale` with one side set to `0` now keeps the aspect ratio of each page, for example to build thumbnails.
+* `rescale` now takes effect on web. It was ignored there.
+* Pages are rendered on a white background on Android and Linux instead of a transparent one.
+
 ### API
 
 * `package:pdf_combiner/pdf_combiner.dart` now exports the models and `PdfCombinerException`, so a single import is enough.
@@ -21,6 +27,7 @@
 
 ### General
 
+* Added `ImageFromPdfConfig.maxPages` to render only the first pages of a PDF, for example to build a preview without rendering the whole document.
 * Updated the minimum supported SDK version to Flutter 3.50/Dart 3.14.
 * Updated `file_magic_number` to 2.1.1 and `web` to 1.1.2.
 * Updated the example app to AGP 9.3.1, Gradle 9.5.0 and Kotlin 2.4.20 with built-in Kotlin enabled, and migrated it to `material_ui`.

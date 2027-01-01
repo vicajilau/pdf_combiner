@@ -4,6 +4,7 @@
 #include <gtk/gtk.h>
 #include <sys/utsname.h>
 
+#include <algorithm>
 #include <cstring>
 #include <vector>
 #include <string>
@@ -411,6 +412,11 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
                 "empty_pdf", "The PDF document is empty", nullptr));
     }
 
+    FlValue* max_pages_value = fl_value_lookup_string(args, "maxPages");
+    if (max_pages_value && fl_value_get_type(max_pages_value) == FL_VALUE_TYPE_INT) {
+        page_count = static_cast<int>(std::min<int64_t>(page_count, fl_value_get_int(max_pages_value)));
+    }
+
     FlValue* result = fl_value_new_list();
 
 
@@ -440,9 +446,11 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             double width = FPDF_GetPageWidth(page);
             double height = FPDF_GetPageHeight(page);
 
+            // A side set to 0 follows the aspect ratio of the page.
             if (max_width != 0 || max_height != 0) {
-                width = (double)max_width;
-                height = (double)max_height;
+                const double ratio = height / width;
+                width = max_width != 0 ? (double)max_width : std::max(1.0, max_height / ratio);
+                height = max_height != 0 ? (double)max_height : std::max(1.0, max_width * ratio);
             }
 
             pages[i] = page;
@@ -460,6 +468,7 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             return FL_METHOD_RESPONSE(fl_method_error_response_new(
                     "bitmap_creation_failed", "Failed to create combined bitmap", nullptr));
         }
+        FPDFBitmap_FillRect(combined_bitmap, 0, 0, total_width, total_height, 0xFFFFFFFF);
 
         int current_y = 0;
 
@@ -495,14 +504,14 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
             FPDF_PAGE page = FPDF_LoadPage(doc, i);
             if (!page) continue;
 
-            int width, height;
+            const double page_width = FPDF_GetPageWidth(page);
+            const double page_height = FPDF_GetPageHeight(page);
+            int width = (int)page_width;
+            int height = (int)page_height;
+            // A side set to 0 follows the aspect ratio of the page.
             if (max_width != 0 || max_height != 0) {
-                width = max_width;
-                height = max_height;
-            } else {
-                // Get the size of the page
-                width = (int)FPDF_GetPageWidth(page);
-                height = (int)FPDF_GetPageHeight(page);
+                width = max_width != 0 ? (int)max_width : std::max(1, (int)(max_height * page_width / page_height));
+                height = max_height != 0 ? (int)max_height : std::max(1, (int)(max_width * page_height / page_width));
             }
 
             // Create a bitmap of the appropriate size
@@ -514,7 +523,8 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
                         "bitmap_creation_failed", "Failed to create bitmap", nullptr));
             }
 
-            // Render the page into the bitmap
+            // Render the page into the bitmap, on a white background
+            FPDFBitmap_FillRect(bitmap, 0, 0, width, height, 0xFFFFFFFF);
             FPDF_RenderPageBitmap(bitmap, page, 0, 0, (int)width, (int)height, 0, FPDF_ANNOT);
 
             // Save the bitmap to a PNG file

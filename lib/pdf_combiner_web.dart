@@ -166,10 +166,15 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     await _ensureScriptsLoaded();
     final String inputPath = await DocumentUtils.prepareInput(input);
     final JSString jsInputPath = inputPath.toJS;
+    final JSNumber? maxPages = config.maxPages?.toJS;
+    final JSAny? jsConfig = <String, Object>{
+      'width': config.rescale.width,
+      'height': config.rescale.height,
+    }.jsify();
     final JSArray<JSString> result = config.createOneImage
-        ? (await pdfToImage(jsInputPath, config.jsify()).toDart)
+        ? (await pdfToImage(jsInputPath, jsConfig, maxPages).toDart)
               as JSArray<JSString>
-        : (await convertPdfToImages(jsInputPath, config.jsify()).toDart)
+        : (await convertPdfToImages(jsInputPath, jsConfig, maxPages).toDart)
               as JSArray<JSString>;
     return result.toList();
   }

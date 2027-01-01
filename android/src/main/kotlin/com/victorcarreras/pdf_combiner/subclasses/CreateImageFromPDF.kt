@@ -2,6 +2,7 @@ package com.victorcarreras.pdf_combiner.subclasses
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -18,7 +19,8 @@ import androidx.core.graphics.scale
 class ImageFromPdfConfig(
     val rescale: ImageScale,
     val compression: CompressionLevel,
-    val createOneImage: Boolean
+    val createOneImage: Boolean,
+    val maxPages: Int? = null
 )
 
 class CreateImageFromPDF(private val result: MethodChannel.Result) {
@@ -40,17 +42,29 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                     val pdfImages: MutableList<Bitmap> = mutableListOf()
 
                     try {
-                        for (pageIndex in 0 until renderer.pageCount) {
+                        val pageCount = minOf(
+                            renderer.pageCount,
+                            config.maxPages ?: renderer.pageCount
+                        )
+                        for (pageIndex in 0 until pageCount) {
                             val page = renderer.openPage(pageIndex)
                             var bitmap = createBitmap(page.width, page.height)
+                            // PdfRenderer draws on a transparent background.
+                            bitmap.eraseColor(Color.WHITE)
                             page.render(
                                 bitmap,
                                 null,
                                 null,
                                 PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY
                             )
-                            val targetWidth = config.rescale.maxWidth
-                            val targetHeight = config.rescale.maxHeight
+                            var targetWidth = config.rescale.maxWidth
+                            var targetHeight = config.rescale.maxHeight
+                            // A side set to 0 follows the aspect ratio of the page.
+                            if (targetWidth > 0 && targetHeight == 0) {
+                                targetHeight = (targetWidth * page.height / page.width).coerceAtLeast(1)
+                            } else if (targetHeight > 0 && targetWidth == 0) {
+                                targetWidth = (targetHeight * page.width / page.height).coerceAtLeast(1)
+                            }
                             if (targetWidth > 0 && targetHeight > 0) {
                                 val scaledBitmap = bitmap.scale(targetWidth, targetHeight)
                                 if (scaledBitmap != bitmap) {

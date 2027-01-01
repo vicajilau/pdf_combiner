@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf_combiner/pdf_combiner.dart';
@@ -24,6 +25,55 @@ void main() {
       );
 
       expect(result, ['${TestFileHelper.basePath}/image_1.png']);
+    }, timeout: Timeout.none);
+
+    testWidgets('Test creating only the first page with maxPages', (
+      tester,
+    ) async {
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/document_2.pdf',
+      ]);
+      final inputPaths = await helper.prepareInputFiles();
+      final mergedPath = await helper.getOutputFilePath('merged_output.pdf');
+      await PdfCombiner.mergeMultiplePDFs(
+        inputs: inputPaths.map(MergeInput.path).toList(),
+        outputPath: mergedPath,
+      );
+
+      final result = await PdfCombiner.createImageFromPDF(
+        input: MergeInput.path(mergedPath),
+        outputDirPath: await helper.getOutputFilePath(),
+        config: const ImageFromPdfConfig(maxPages: 1),
+      );
+
+      expect(result, ['${TestFileHelper.basePath}/image_1.png']);
+    }, timeout: Timeout.none);
+
+    testWidgets('Test rescaling by width keeps the page aspect ratio', (
+      tester,
+    ) async {
+      final helper = TestFileHelper(['assets/document_1.pdf']);
+      final inputPaths = await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath();
+
+      Future<ui.Image> render(ImageScale rescale) async {
+        final result = await PdfCombiner.createImageFromPDF(
+          input: MergeInput.path(inputPaths[0]),
+          outputDirPath: outputPath,
+          config: ImageFromPdfConfig(rescale: rescale, maxPages: 1),
+        );
+        final bytes = await File(result.single).readAsBytes();
+        final codec = await ui.instantiateImageCodec(bytes);
+        return (await codec.getNextFrame()).image;
+      }
+
+      final original = await render(ImageScale.original);
+      final aspectRatio = original.height / original.width;
+      final scaled = await render(const ImageScale(width: 200, height: 0));
+
+      expect(scaled.width, 200);
+      expect(scaled.height, closeTo(200 * aspectRatio, 2));
     }, timeout: Timeout.none);
 
     testWidgets('Test creating with non-existing file', (tester) async {

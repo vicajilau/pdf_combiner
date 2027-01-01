@@ -110,4 +110,27 @@ void main() {
       ]);
     });
   });
+
+  test('createImageFromPDF rejects a non-positive maxPages', () async {
+    await expectLater(
+      PdfCombiner.createImageFromPDF(
+        input: MergeInput.path('file.pdf'),
+        outputDirPath: '/output/path',
+        config: _InvalidMaxPagesConfig(),
+      ),
+      throwsA(
+        isA<PdfCombinerException>().having(
+          (e) => e.message,
+          'message',
+          contains('maxPages'),
+        ),
+      ),
+    );
+  });
+}
+
+/// Skips the constructor assert, as a release build would.
+class _InvalidMaxPagesConfig extends Fake implements ImageFromPdfConfig {
+  @override
+  int? get maxPages => 0;
 }

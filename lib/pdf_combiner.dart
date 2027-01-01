@@ -300,6 +300,13 @@ class PdfCombiner {
     required String outputDirPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
   }) async {
+    // The assert in ImageFromPdfConfig is stripped from release builds, and a
+    // non-positive value would crash the native code.
+    final maxPages = config.maxPages;
+    if (maxPages != null && maxPages <= 0) {
+      throw PdfCombinerException('maxPages must be greater than 0.');
+    }
+
     String? temportalFilePath;
     try {
       bool success = await DocumentUtils.isPDF(input);
