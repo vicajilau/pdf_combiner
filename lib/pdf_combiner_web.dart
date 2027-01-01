@@ -44,7 +44,7 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js',
       'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
       'https://unpkg.com/heic2any/dist/heic2any.min.js',
-      'assets/packages/pdf_combiner/lib/web/assets/js/pdf_combiner.js'
+      'assets/packages/pdf_combiner/lib/web/assets/js/pdf_combiner.js',
     ];
 
     int loadedCount = 0;
@@ -97,8 +97,11 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     required String outputPath,
   }) async {
     await _ensureScriptsLoaded();
-    final inputPaths = await Future.wait(inputs.map(
-        (MergeInput input) async => await DocumentUtils.prepareInput(input)));
+    final inputPaths = await Future.wait(
+      inputs.map(
+        (MergeInput input) async => await DocumentUtils.prepareInput(input),
+      ),
+    );
     final JSArray<JSString> jsInputPaths = inputPaths.toJSArray();
     final JSString result =
         (await combinePDFs(jsInputPaths).toDart) as JSString;
@@ -128,8 +131,11 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     PdfFromMultipleImageConfig config = const PdfFromMultipleImageConfig(),
   }) async {
     await _ensureScriptsLoaded();
-    final inputPaths = await Future.wait(inputs.map(
-        (MergeInput input) async => await DocumentUtils.prepareInput(input)));
+    final inputPaths = await Future.wait(
+      inputs.map(
+        (MergeInput input) async => await DocumentUtils.prepareInput(input),
+      ),
+    );
     final JSArray<JSString> jsInputPaths = inputPaths.toJSArray();
     final JSString result =
         (await createPdfFromImages(jsInputPaths, config.toMap().jsify()).toDart)
@@ -164,9 +170,9 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     final JSString jsInputPath = inputPath.toJS;
     final JSArray<JSString> result = config.createOneImage
         ? (await pdfToImage(jsInputPath, config.jsify()).toDart)
-            as JSArray<JSString>
+              as JSArray<JSString>
         : (await convertPdfToImages(jsInputPath, config.jsify()).toDart)
-            as JSArray<JSString>;
+              as JSArray<JSString>;
     return result.toList();
   }
 }

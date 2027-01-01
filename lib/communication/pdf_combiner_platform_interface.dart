@@ -74,7 +74,8 @@ abstract class PdfCombinerPlatform extends PlatformInterface {
     PdfFromMultipleImageConfig config = const PdfFromMultipleImageConfig(),
   }) {
     throw UnimplementedError(
-        'createPDFFromMultipleImage() has not been implemented.');
+      'createPDFFromMultipleImage() has not been implemented.',
+    );
   }
 
   /// Creates images from a PDF file.

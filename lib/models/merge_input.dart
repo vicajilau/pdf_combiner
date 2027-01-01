@@ -1,11 +1,7 @@
 import 'dart:typed_data' show Uint8List;
 
 /// An enum representing the type of input for merging PDFs.
-enum MergeInputType {
-  path,
-  bytes,
-  url,
-}
+enum MergeInputType { path, bytes, url }
 
 /// A class representing an input for merging PDFs.
 ///

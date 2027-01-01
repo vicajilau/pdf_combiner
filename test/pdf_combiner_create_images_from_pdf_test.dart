@@ -25,9 +25,7 @@ void main() {
           outputDirPath: 'output/path',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });
@@ -43,9 +41,7 @@ void main() {
           outputDirPath: 'output/path',
         ),
         throwsA(
-          predicate(
-            (e) => e is PdfCombinerException && e.message == 'error',
-          ),
+          predicate((e) => e is PdfCombinerException && e.message == 'error'),
         ),
       );
     });
@@ -82,11 +78,7 @@ void main() {
           input: MergeInput.path('example/assets/document_1.pdf'),
           outputDirPath: 'output/path',
         ),
-        throwsA(
-          predicate(
-            (e) => e is Exception,
-          ),
-        ),
+        throwsA(predicate((e) => e is Exception)),
       );
     });
 
@@ -116,8 +108,10 @@ void main() {
         outputDirPath: outputDirPath,
       );
 
-      expect(
-          result, ['$outputDirPath/image1.png', '$outputDirPath/image2.png']);
+      expect(result, [
+        '$outputDirPath/image1.png',
+        '$outputDirPath/image2.png',
+      ]);
     });
   });
 }

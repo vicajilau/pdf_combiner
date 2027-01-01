@@ -22,21 +22,18 @@ void main() {
   test('mergeMultiplePDFs calls method channel correctly', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(testChannel, (MethodCall methodCall) async {
-      if (methodCall.method == 'mergeMultiplePDF') {
-        expect(methodCall.arguments, {
-          'paths': ['file1.pdf', 'file2.pdf'],
-          'outputDirPath': '/output/path',
+          if (methodCall.method == 'mergeMultiplePDF') {
+            expect(methodCall.arguments, {
+              'paths': ['file1.pdf', 'file2.pdf'],
+              'outputDirPath': '/output/path',
+            });
+            return 'merged.pdf';
+          }
+          return null;
         });
-        return 'merged.pdf';
-      }
-      return null;
-    });
 
     final result = await platform.mergeMultiplePDFs(
-      inputs: [
-        MergeInput.path('file1.pdf'),
-        MergeInput.path('file2.pdf'),
-      ],
+      inputs: [MergeInput.path('file1.pdf'), MergeInput.path('file2.pdf')],
       outputPath: '/output/path',
     );
 
@@ -46,24 +43,21 @@ void main() {
   test('createPDFFromMultipleImages calls method channel correctly', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(testChannel, (MethodCall methodCall) async {
-      if (methodCall.method == 'createPDFFromMultipleImage') {
-        expect(methodCall.arguments, {
-          'paths': ['image1.jpg', 'image2.png'],
-          'outputDirPath': '/output/path',
-          'height': 0,
-          'width': 0,
-          'keepAspectRatio': true
+          if (methodCall.method == 'createPDFFromMultipleImage') {
+            expect(methodCall.arguments, {
+              'paths': ['image1.jpg', 'image2.png'],
+              'outputDirPath': '/output/path',
+              'height': 0,
+              'width': 0,
+              'keepAspectRatio': true,
+            });
+            return 'created.pdf';
+          }
+          return null;
         });
-        return 'created.pdf';
-      }
-      return null;
-    });
 
     final result = await platform.createPDFFromMultipleImages(
-      inputs: [
-        MergeInput.path('image1.jpg'),
-        MergeInput.path('image2.png'),
-      ],
+      inputs: [MergeInput.path('image1.jpg'), MergeInput.path('image2.png')],
       outputPath: '/output/path',
     );
 
@@ -73,25 +67,27 @@ void main() {
   test('createImageFromPDF calls method channel correctly', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(testChannel, (MethodCall methodCall) async {
-      if (methodCall.method == 'createImageFromPDF') {
-        expect(methodCall.arguments, {
-          'path': 'file.pdf',
-          'outputDirPath': '/output/path',
-          'height': 400,
-          'width': 400,
-          'compression': 0,
-          'createOneImage': false
+          if (methodCall.method == 'createImageFromPDF') {
+            expect(methodCall.arguments, {
+              'path': 'file.pdf',
+              'outputDirPath': '/output/path',
+              'height': 400,
+              'width': 400,
+              'compression': 0,
+              'createOneImage': false,
+            });
+            return ['image1.png', 'image2.png'];
+          }
+          return null;
         });
-        return ['image1.png', 'image2.png'];
-      }
-      return null;
-    });
 
     final result = await platform.createImageFromPDF(
       input: MergeInput.path('file.pdf'),
       outputPath: '/output/path',
       config: ImageFromPdfConfig(
-          rescale: ImageScale(width: 400, height: 400), createOneImage: false),
+        rescale: ImageScale(width: 400, height: 400),
+        createOneImage: false,
+      ),
     );
 
     expect(result, ['image1.png', 'image2.png']);

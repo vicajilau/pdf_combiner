@@ -12,12 +12,12 @@ void main() {
       PdfCombiner.isMock = true;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(testChannel, (MethodCall methodCall) async {
-        if (methodCall.method == 'createPDFFromMultipleImage' ||
-            methodCall.method == 'mergeMultiplePDF') {
-          return './example/assets/temp/document_0.pdf';
-        }
-        return null;
-      });
+            if (methodCall.method == 'createPDFFromMultipleImage' ||
+                methodCall.method == 'mergeMultiplePDF') {
+              return './example/assets/temp/document_0.pdf';
+            }
+            return null;
+          });
       DocumentUtils.setTemporalFolderPath("./example/assets/temp");
       var result = await PdfCombiner.generatePDFFromDocuments(
         inputs: [MergeInput.path("./example/assets/image_1.jpeg")],

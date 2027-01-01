@@ -7,6 +7,7 @@ import 'package:pdf_combiner/pdf_combiner.dart';
 import 'package:pdf_combiner/responses/pdf_combiner_messages.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:pdf_combiner/exception/pdf_combiner_exception.dart';
+
 import 'dart:io' as java;
 
 class MockPdfCombinerPlatformCustomError
@@ -80,88 +81,123 @@ void main() {
     });
 
     group('mergeMultiplePDFs', () {
-      test('returns error message when platform returns a custom error string',
-          () async {
-        const customError = 'Custom platform error';
-        final mockPlatform = MockPdfCombinerPlatformCustomError(customError);
-        PdfCombinerPlatform.instance = mockPlatform;
-
-        expect(
-          () async => await PdfCombiner.mergeMultiplePDFs(
-            inputs: [
-              MergeInput.path('example/assets/document_1.pdf'),
-              MergeInput.path('example/assets/document_2.pdf'),
-            ],
-            outputPath: 'output.pdf',
-          ),
-          throwsA(isA<PdfCombinerException>()
-              .having((e) => e.message, 'message', customError)),
-        );
-      });
-
-      test('returns default error message when platform returns null',
-          () async {
-        final mockPlatform = MockPdfCombinerPlatformNullResponse();
-        PdfCombinerPlatform.instance = mockPlatform;
-
-        expect(
-          () async => await PdfCombiner.mergeMultiplePDFs(
-            inputs: [
-              MergeInput.path('example/assets/document_1.pdf'),
-              MergeInput.path('example/assets/document_2.pdf'),
-            ],
-            outputPath: 'output.pdf',
-          ),
-          throwsA(isA<PdfCombinerException>().having(
-              (e) => e.message, 'message', PdfCombinerMessages.errorMessage)),
-        );
-      });
-    });
-
-    group('createPDFFromMultipleImages', () {
-      group('createPDFFromMultipleImages', () {
-        test('throws exception when platform returns a custom error string',
-            () async {
+      test(
+        'returns error message when platform returns a custom error string',
+        () async {
           const customError = 'Custom platform error';
           final mockPlatform = MockPdfCombinerPlatformCustomError(customError);
           PdfCombinerPlatform.instance = mockPlatform;
 
-          final file1 = java.File('image_test_custom.png');
-          await file1.writeAsBytes(
-            [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
-            flush: true,
-          );
-
-          try {
-            await expectLater(
-              () => PdfCombiner.createPDFFromMultipleImages(
-                inputs: [MergeInput.path(file1.path)],
-                outputPath: 'output_images.pdf',
+          expect(
+            () async => await PdfCombiner.mergeMultiplePDFs(
+              inputs: [
+                MergeInput.path('example/assets/document_1.pdf'),
+                MergeInput.path('example/assets/document_2.pdf'),
+              ],
+              outputPath: 'output.pdf',
+            ),
+            throwsA(
+              isA<PdfCombinerException>().having(
+                (e) => e.message,
+                'message',
+                customError,
               ),
-              throwsA(isA<PdfCombinerException>()
-                  .having((e) => e.message, 'message', customError)),
+            ),
+          );
+        },
+      );
+
+      test(
+        'returns default error message when platform returns null',
+        () async {
+          final mockPlatform = MockPdfCombinerPlatformNullResponse();
+          PdfCombinerPlatform.instance = mockPlatform;
+
+          expect(
+            () async => await PdfCombiner.mergeMultiplePDFs(
+              inputs: [
+                MergeInput.path('example/assets/document_1.pdf'),
+                MergeInput.path('example/assets/document_2.pdf'),
+              ],
+              outputPath: 'output.pdf',
+            ),
+            throwsA(
+              isA<PdfCombinerException>().having(
+                (e) => e.message,
+                'message',
+                PdfCombinerMessages.errorMessage,
+              ),
+            ),
+          );
+        },
+      );
+    });
+
+    group('createPDFFromMultipleImages', () {
+      group('createPDFFromMultipleImages', () {
+        test(
+          'throws exception when platform returns a custom error string',
+          () async {
+            const customError = 'Custom platform error';
+            final mockPlatform = MockPdfCombinerPlatformCustomError(
+              customError,
             );
-          } finally {
-            if (await file1.exists()) {
-              try {
-                await file1.delete();
-              } catch (_) {
-                await Future.delayed(const Duration(milliseconds: 100));
-                if (await file1.exists()) await file1.delete();
+            PdfCombinerPlatform.instance = mockPlatform;
+
+            final file1 = java.File('image_test_custom.png');
+            await file1.writeAsBytes([
+              0x89,
+              0x50,
+              0x4E,
+              0x47,
+              0x0D,
+              0x0A,
+              0x1A,
+              0x0A,
+            ], flush: true);
+
+            try {
+              await expectLater(
+                () => PdfCombiner.createPDFFromMultipleImages(
+                  inputs: [MergeInput.path(file1.path)],
+                  outputPath: 'output_images.pdf',
+                ),
+                throwsA(
+                  isA<PdfCombinerException>().having(
+                    (e) => e.message,
+                    'message',
+                    customError,
+                  ),
+                ),
+              );
+            } finally {
+              if (await file1.exists()) {
+                try {
+                  await file1.delete();
+                } catch (_) {
+                  await Future.delayed(const Duration(milliseconds: 100));
+                  if (await file1.exists()) await file1.delete();
+                }
               }
             }
-          }
-        });
+          },
+        );
 
         test('throws default exception when platform returns null', () async {
           final mockPlatform = MockPdfCombinerPlatformNullResponse();
           PdfCombinerPlatform.instance = mockPlatform;
 
           final file1 = java.File('image_test_null.png');
-          await file1.writeAsBytes(
-            [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
-            flush: true,
-          );
+          await file1.writeAsBytes([
+            0x89,
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+          ], flush: true);
 
           try {
             await expectLater(
@@ -169,8 +205,13 @@ void main() {
                 inputs: [MergeInput.path(file1.path)],
                 outputPath: 'output_images.pdf',
               ),
-              throwsA(isA<PdfCombinerException>().having((e) => e.message,
-                  'message', PdfCombinerMessages.errorMessage)),
+              throwsA(
+                isA<PdfCombinerException>().having(
+                  (e) => e.message,
+                  'message',
+                  PdfCombinerMessages.errorMessage,
+                ),
+              ),
             );
           } finally {
             if (await file1.exists()) {
@@ -187,9 +228,7 @@ void main() {
     });
 
     group('createImageFromPDF', () {
-      test(
-          'throws exception when platform returns a list containing an error string',
-          () async {
+      test('throws exception when platform returns a list containing an error string', () async {
         const customError = 'Custom platform error';
         final mockPlatform = MockPdfCombinerPlatformCustomError(customError);
         PdfCombinerPlatform.instance = mockPlatform;
@@ -203,8 +242,13 @@ void main() {
               input: MergeInput.path('input.pdf'),
               outputDirPath: 'output_dir',
             ),
-            throwsA(isA<PdfCombinerException>()
-                .having((e) => e.message, 'message', customError)),
+            throwsA(
+              isA<PdfCombinerException>().having(
+                (e) => e.message,
+                'message',
+                customError,
+              ),
+            ),
           );
         } finally {
           if (await file1.exists()) {

@@ -43,10 +43,13 @@ void main() {
         throwsA(
           anyOf(
             isA<PdfCombinerException>().having(
-                (e) => e.message,
-                'message',
-                anyOf(contains('does not exist'),
-                    contains('PathNotFoundException'))),
+              (e) => e.message,
+              'message',
+              anyOf(
+                contains('does not exist'),
+                contains('PathNotFoundException'),
+              ),
+            ),
             isA<PathNotFoundException>(),
             isA<FileSystemException>(),
           ),
@@ -67,10 +70,13 @@ void main() {
         throwsA(
           anyOf(
             isA<PdfCombinerException>().having(
-                (e) => e.message,
-                'message',
-                anyOf(contains('does not exist'),
-                    contains('PathNotFoundException'))),
+              (e) => e.message,
+              'message',
+              anyOf(
+                contains('does not exist'),
+                contains('PathNotFoundException'),
+              ),
+            ),
             isA<PathNotFoundException>(),
             isA<FileSystemException>(),
           ),
@@ -84,7 +90,9 @@ void main() {
       final outputPath = await helper.getOutputFilePath();
 
       final result = await PdfCombiner.createImageFromPDF(
-          input: MergeInput.path(inputPaths[0]), outputDirPath: outputPath);
+        input: MergeInput.path(inputPaths[0]),
+        outputDirPath: outputPath,
+      );
 
       expect(result.length, 1);
       expect(result, ['${TestFileHelper.basePath}/image_1.png']);
@@ -96,9 +104,10 @@ void main() {
       final outputPath = await helper.getOutputFilePath();
 
       final result = await PdfCombiner.createImageFromPDF(
-          input: MergeInput.path(inputPaths[0]),
-          outputDirPath: outputPath,
-          config: const ImageFromPdfConfig(createOneImage: false));
+        input: MergeInput.path(inputPaths[0]),
+        outputDirPath: outputPath,
+        config: const ImageFromPdfConfig(createOneImage: false),
+      );
 
       expect(result.length, 4);
     }, timeout: Timeout.none);
@@ -106,8 +115,10 @@ void main() {
 
   group('createPDFFromMultipleImages Integration Tests', () {
     testWidgets('Test creating pdf from two images', (tester) async {
-      final helper =
-          TestFileHelper(['assets/image_1.jpeg', 'assets/image_2.png']);
+      final helper = TestFileHelper([
+        'assets/image_1.jpeg',
+        'assets/image_2.png',
+      ]);
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath('merged_output.pdf');
 
@@ -125,8 +136,13 @@ void main() {
           inputs: [],
           outputPath: '${TestFileHelper.basePath}/assets/merged_output.pdf',
         ),
-        throwsA(isA<PdfCombinerException>().having((e) => e.message, 'message',
-            contains('The parameter (inputPaths) cannot be empty'))),
+        throwsA(
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            contains('The parameter (inputPaths) cannot be empty'),
+          ),
+        ),
       );
     }, timeout: Timeout.none);
 
@@ -144,10 +160,13 @@ void main() {
         throwsA(
           anyOf(
             isA<PdfCombinerException>().having(
-                (e) => e.message,
-                'message',
-                anyOf(contains('does not exist'),
-                    contains('PathNotFoundException'))),
+              (e) => e.message,
+              'message',
+              anyOf(
+                contains('does not exist'),
+                contains('PathNotFoundException'),
+              ),
+            ),
             isA<PathNotFoundException>(),
             isA<FileSystemException>(),
           ),
@@ -156,8 +175,10 @@ void main() {
     }, timeout: Timeout.none);
 
     testWidgets('Test creating pdf with non-supported file', (tester) async {
-      final helper =
-          TestFileHelper(['assets/document_1.pdf', 'assets/image_1.jpeg']);
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/image_1.jpeg',
+      ]);
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath('merged_output.pdf');
 
@@ -169,10 +190,13 @@ void main() {
         throwsA(
           anyOf(
             isA<PdfCombinerException>().having(
-                (e) => e.message,
-                'message',
-                anyOf(contains('does not exist'),
-                    contains('PathNotFoundException'))),
+              (e) => e.message,
+              'message',
+              anyOf(
+                contains('does not exist'),
+                contains('PathNotFoundException'),
+              ),
+            ),
             isA<PathNotFoundException>(),
             isA<FileSystemException>(),
           ),
@@ -182,8 +206,9 @@ void main() {
   });
 
   group('createPDFFromMultipleImages HEIC Integration Tests', () {
-    testWidgets('createPdfFromMultipleImages parses HEIC',
-        (WidgetTester tester) async {
+    testWidgets('createPdfFromMultipleImages parses HEIC', (
+      WidgetTester tester,
+    ) async {
       final helper = TestFileHelper(['assets/sample.heic']);
       final filePaths = await helper.prepareInputFiles();
       final sampleHeicPath = filePaths.first;
@@ -202,16 +227,21 @@ void main() {
         );
       });
 
-      expect(outputFile.existsSync(), true,
-          reason: 'Output PDF should be created');
+      expect(
+        outputFile.existsSync(),
+        true,
+        reason: 'Output PDF should be created',
+      );
       expect(outputFile.lengthSync(), greaterThan(0));
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 
   group('mergeMultiplePDFs Integration Tests', () {
     testWidgets('Test merging two PDFs', (tester) async {
-      final helper =
-          TestFileHelper(['assets/document_1.pdf', 'assets/document_2.pdf']);
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/document_2.pdf',
+      ]);
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath('merged_output.pdf');
 
@@ -241,12 +271,14 @@ void main() {
       final outputPath = await helper.getOutputFilePath('merged_output.pdf');
 
       await expectLater(
-        () => PdfCombiner.mergeMultiplePDFs(
-          inputs: [],
-          outputPath: outputPath,
+        () => PdfCombiner.mergeMultiplePDFs(inputs: [], outputPath: outputPath),
+        throwsA(
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            contains('The parameter (inputPaths) cannot be empty'),
+          ),
         ),
-        throwsA(isA<PdfCombinerException>().having((e) => e.message, 'message',
-            contains('The parameter (inputPaths) cannot be empty'))),
       );
     }, timeout: Timeout.none);
 
@@ -264,10 +296,13 @@ void main() {
         throwsA(
           anyOf(
             isA<PdfCombinerException>().having(
-                (e) => e.message,
-                'message',
-                anyOf(contains('does not exist'),
-                    contains('PathNotFoundException'))),
+              (e) => e.message,
+              'message',
+              anyOf(
+                contains('does not exist'),
+                contains('PathNotFoundException'),
+              ),
+            ),
             isA<PathNotFoundException>(),
             isA<FileSystemException>(),
           ),
@@ -276,8 +311,10 @@ void main() {
     }, timeout: Timeout.none);
 
     testWidgets('Test merging with non-supported file', (tester) async {
-      final helper =
-          TestFileHelper(['assets/document_1.pdf', 'assets/image_1.jpeg']);
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/image_1.jpeg',
+      ]);
       final inputPaths = await helper.prepareInputFiles();
       final outputPath = await helper.getOutputFilePath('merged_output.pdf');
 
@@ -289,10 +326,13 @@ void main() {
         throwsA(
           anyOf(
             isA<PdfCombinerException>().having(
-                (e) => e.message,
-                'message',
-                anyOf(contains('does not exist'),
-                    contains('PathNotFoundException'))),
+              (e) => e.message,
+              'message',
+              anyOf(
+                contains('does not exist'),
+                contains('PathNotFoundException'),
+              ),
+            ),
             isA<PathNotFoundException>(),
             isA<FileSystemException>(),
           ),
