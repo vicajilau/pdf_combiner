@@ -182,8 +182,8 @@ void main() {
       expect(DocumentUtils.hasPDFExtension('foo.pdf'), isTrue);
     });
 
-    test('false for ".PDF" (case-sensitive comparison)', () {
-      expect(DocumentUtils.hasPDFExtension('bar.PDF'), isFalse);
+    test('true for ".PDF" (case-insensitive comparison)', () {
+      expect(DocumentUtils.hasPDFExtension('bar.PDF'), isTrue);
     });
   });
 

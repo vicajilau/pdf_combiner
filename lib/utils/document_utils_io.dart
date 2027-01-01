@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:file_magic_number/file_magic_number.dart';
@@ -16,6 +15,10 @@ import 'package:pdf_combiner/pdf_combiner.dart';
 /// file handling implementation through `DocumentUtilsWeb`.
 class DocumentUtils {
   static String _temporalDir = Directory.systemTemp.path;
+  static int _temporalFileCount = 0;
+
+  /// Bytes read from a file to detect its type.
+  static const _headerLength = 512;
 
   /// Removes a list of temporary files from the file system.
   ///
@@ -114,6 +117,19 @@ class DocumentUtils {
     _downloadedUrlBytesCache.clear();
   }
 
+  /// Returns a name for a temporary file that has not been given before, even to
+  /// calls made at the same time.
+  static String temporalFileName(String prefix, String extension) =>
+      '${prefix}_${DateTime.now().microsecondsSinceEpoch}_'
+      '${_temporalFileCount++}$extension';
+
+  /// Reads the first bytes of a file, which are enough to detect its type.
+  static Future<Uint8List> _readHeader(String path) async {
+    final builder = BytesBuilder();
+    await File(path).openRead(0, _headerLength).forEach(builder.add);
+    return builder.takeBytes();
+  }
+
   /// Determines whether the given file path corresponds to a PDF file.
   ///
   /// This method uses the file's magic number (file signature) to accurately
@@ -129,7 +145,7 @@ class DocumentUtils {
     final FileMagicNumberType fileType;
     switch (input) {
       case PathMergeInput(:final path):
-        final bytes = await FileMagicNumber.getBytesFromPathOrBlob(path);
+        final bytes = await _readHeader(path);
         fileType = FileMagicNumber.detectFileTypeFromBytes(bytes);
       case BytesMergeInput(:final bytes):
         fileType = FileMagicNumber.detectFileTypeFromBytes(bytes);
@@ -152,7 +168,7 @@ class DocumentUtils {
   /// static bool hasPDFExtension(String filePath) =>
   ///     p.extension(filePath) == ".pdf";
   static bool hasPDFExtension(String filePath) =>
-      p.extension(filePath) == ".pdf";
+      p.extension(filePath).toLowerCase() == ".pdf";
 
   /// Determines whether the given file path corresponds to an image file.
   ///
@@ -173,7 +189,7 @@ class DocumentUtils {
     final FileMagicNumberType fileType;
     switch (input) {
       case PathMergeInput(:final path):
-        final bytes = await FileMagicNumber.getBytesFromPathOrBlob(path);
+        final bytes = await _readHeader(path);
         fileType = FileMagicNumber.detectFileTypeFromBytes(bytes);
       case BytesMergeInput(:final bytes):
         fileType = FileMagicNumber.detectFileTypeFromBytes(bytes);
@@ -238,9 +254,7 @@ class DocumentUtils {
         prefix = 'input';
     }
 
-    final fileName =
-        '${prefix}_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(10000)}$ext';
-    final tempPath = p.join(tempDirPath, fileName);
+    final tempPath = p.join(tempDirPath, temporalFileName(prefix, ext));
     final file = File(tempPath);
     await file.writeAsBytes(bytes);
     return tempPath;

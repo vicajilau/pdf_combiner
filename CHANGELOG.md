@@ -27,6 +27,9 @@
 
 ### API
 
+* Fixed temporary files overwriting each other, which could repeat one document and lose another when merging many inputs from bytes or URLs, or when two calls to `generatePDFFromDocuments` ran at the same time.
+* Checking the type of a file now reads only its first bytes instead of the whole file.
+* An output path ending in `.PDF` is accepted, as it already was on web.
 * `package:pdf_combiner/pdf_combiner.dart` now exports the models and `PdfCombinerException`, so a single import is enough.
 
 ### Linux and Windows
