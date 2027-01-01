@@ -18,6 +18,11 @@
 * `rescale` with one side set to `0` now keeps the aspect ratio of each page, for example to build thumbnails.
 * `rescale` now takes effect on web. It was ignored there.
 * Pages are rendered on a white background on Android and Linux instead of a transparent one.
+* iOS and macOS produce images of the requested size. They were multiplied by the scale of the screen, for example by 3 on most iPhones.
+* Enlarged pages are sharp on Android, iOS and macOS. They were rendered small and then stretched.
+* Fixed rotated pages on iOS and macOS, which were cut off.
+* Fixed the order of the pages in a single image on macOS, where the first one was at the bottom.
+* Single images keep their full color on Android instead of being reduced to 16 bits.
 
 ### API
 
