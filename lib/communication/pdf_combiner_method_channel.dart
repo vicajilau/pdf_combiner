@@ -109,6 +109,7 @@ class MethodChannelPdfCombiner extends PdfCombinerPlatform {
         'width': config.rescale.width,
         'compression': config.compression.value,
         'createOneImage': config.createOneImage,
+        'maxPages': config.maxPages,
       },
     );
     return result?.cast<String>();

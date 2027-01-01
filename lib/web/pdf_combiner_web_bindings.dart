@@ -19,10 +19,18 @@ external JSPromise createPdfFromImages(
 /// This external function calls the `pdfToImage` JavaScript function, passing a `JSString` input path of the PDF file.
 /// It returns a `JSPromise` which resolves to the resulting image.
 @JS('pdfToImage')
-external JSPromise pdfToImage(JSString inputPath, JSAny? config);
+external JSPromise pdfToImage(
+  JSString inputPath,
+  JSAny? config,
+  JSNumber? maxPages,
+);
 
 /// **JavaScript binding to convert a PDF to multiple images**
 /// This external function calls the `convertPdfToImages` JavaScript function, passing a `JSString` input path of the PDF file.
 /// It returns a `JSPromise` which resolves to the resulting images.
 @JS('convertPdfToImages')
-external JSPromise convertPdfToImages(JSString inputPath, JSAny? config);
+external JSPromise convertPdfToImages(
+  JSString inputPath,
+  JSAny? config,
+  JSNumber? maxPages,
+);

@@ -18,7 +18,8 @@ import androidx.core.graphics.scale
 class ImageFromPdfConfig(
     val rescale: ImageScale,
     val compression: CompressionLevel,
-    val createOneImage: Boolean
+    val createOneImage: Boolean,
+    val maxPages: Int? = null
 )
 
 class CreateImageFromPDF(private val result: MethodChannel.Result) {
@@ -40,7 +41,11 @@ class CreateImageFromPDF(private val result: MethodChannel.Result) {
                     val pdfImages: MutableList<Bitmap> = mutableListOf()
 
                     try {
-                        for (pageIndex in 0 until renderer.pageCount) {
+                        val pageCount = minOf(
+                            renderer.pageCount,
+                            config.maxPages ?: renderer.pageCount
+                        )
+                        for (pageIndex in 0 until pageCount) {
                             val page = renderer.openPage(pageIndex)
                             var bitmap = createBitmap(page.width, page.height)
                             page.render(

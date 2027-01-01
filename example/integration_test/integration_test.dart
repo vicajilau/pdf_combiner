@@ -26,6 +26,29 @@ void main() {
       expect(result, ['${TestFileHelper.basePath}/image_1.png']);
     }, timeout: Timeout.none);
 
+    testWidgets('Test creating only the first page with maxPages', (
+      tester,
+    ) async {
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/document_2.pdf',
+      ]);
+      final inputPaths = await helper.prepareInputFiles();
+      final mergedPath = await helper.getOutputFilePath('merged_output.pdf');
+      await PdfCombiner.mergeMultiplePDFs(
+        inputs: inputPaths.map(MergeInput.path).toList(),
+        outputPath: mergedPath,
+      );
+
+      final result = await PdfCombiner.createImageFromPDF(
+        input: MergeInput.path(mergedPath),
+        outputDirPath: await helper.getOutputFilePath(),
+        config: const ImageFromPdfConfig(maxPages: 1),
+      );
+
+      expect(result, ['${TestFileHelper.basePath}/image_1.png']);
+    }, timeout: Timeout.none);
+
     testWidgets('Test creating with non-existing file', (tester) async {
       final helper = TestFileHelper([]);
       final inputPaths = await helper.prepareInputFiles();

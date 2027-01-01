@@ -151,12 +151,13 @@ private extension PdfCombinerPlugin {
             completionHandler(.failure(PDFCombinerErrors.cannotReadFile(path))); return
         }
         
+        let maxPages = args["maxPages"] as? Int ?? pdfDocument.pageCount
         let compressionQuality = 1.0 - CGFloat(compression) / 100.0
         var pdfImagesPath: [String] = []
         var imagePages: [ImagePage] = []
         let group = DispatchGroup()
 
-        for pageNumber in 0..<pdfDocument.pageCount {
+        for pageNumber in 0..<min(pdfDocument.pageCount, maxPages) {
             autoreleasepool {
                 group.enter()
                 guard let pdfPage = pdfDocument.page(at: pageNumber) else {

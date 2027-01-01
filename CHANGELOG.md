@@ -15,6 +15,7 @@
 
 ### General
 
+* Added `ImageFromPdfConfig.maxPages` to render only the first pages of a PDF, for example to build a preview without rendering the whole document.
 * Updated the minimum supported SDK version to Flutter 3.50/Dart 3.14.
 * Updated `file_magic_number` to 2.1.1 and `web` to 1.1.2.
 * Updated the example app to AGP 9.3.1, Gradle 9.5.0 and Kotlin 2.4.20 with built-in Kotlin enabled, and migrated it to `material_ui`.

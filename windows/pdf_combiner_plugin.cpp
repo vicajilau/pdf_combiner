@@ -302,6 +302,12 @@ namespace pdf_combiner {
         }
         
         int page_count = FPDF_GetPageCount(doc);
+        auto max_pages_entry = args.find(flutter::EncodableValue("maxPages"));
+        if (max_pages_entry != args.end()) {
+            if (const int* max_pages = std::get_if<int>(&max_pages_entry->second)) {
+                page_count = (std::min)(page_count, *max_pages);
+            }
+        }
         std::vector<flutter::EncodableValue> image_paths;
         
         if (create_one_image) {
