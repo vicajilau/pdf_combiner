@@ -34,11 +34,11 @@ cp example/assets/document_1.pdf example/assets/document_2.pdf example/assets/sa
 <script>
 (async () => {
   const load = async (file) => URL.createObjectURL(await (await fetch(file)).blob());
-  const config = { width: 0, height: 0, compression: 0 };
+  const config = { width: 0, height: 0 };
   const merged = await combinePDFs([await load('document_1.pdf'), await load('document_2.pdf')]);
   const pages = await convertPdfToImages(merged, config);
   const stitched = await pdfToImage(merged, config);
-  const jpegs = await convertPdfToImages(merged, { ...config, format: 'jpg', compression: 30 });
+  const jpegs = await convertPdfToImages(merged, { ...config, format: 'jpg', quality: 70 });
   const type = (await (await fetch(jpegs[0])).blob()).type;
   if (type !== 'image/jpeg') {
     throw new Error(`expected a JPEG, got ${type}`);

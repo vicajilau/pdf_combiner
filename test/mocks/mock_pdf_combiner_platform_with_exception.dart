@@ -40,7 +40,7 @@ class MockPdfCombinerPlatformWithException
     throw PdfCombinerException("Mocked Exception");
   }
 
-  /// Mocks the `createImageFromPDF` method.
+  /// Mocks the `createImagesFromPDF` method.
   ///
   /// Simulates the creation of images from a PDF file. It returns a mock result
   /// indicating the creation of two image files.
@@ -51,7 +51,7 @@ class MockPdfCombinerPlatformWithException
   /// [maxHeight] The maximum height for resizing the images (optional).
   /// [createOneImage] Whether to create a single image from the entire PDF (optional).
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),

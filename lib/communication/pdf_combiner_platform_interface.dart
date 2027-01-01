@@ -94,11 +94,11 @@ abstract class PdfCombinerPlatform extends PlatformInterface {
   /// Returns:
   /// - A `Future<List<String>?>` representing a list of image file paths. By default,
   ///   this throws an [UnimplementedError].
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
   }) {
-    throw UnimplementedError('createImageFromPDF() has not been implemented.');
+    throw UnimplementedError('createImagesFromPDF() has not been implemented.');
   }
 }

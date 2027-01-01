@@ -44,8 +44,8 @@ static void pdf_combiner_plugin_handle_method_call( PdfCombinerPlugin* self, FlM
         response = merge_multiple_pdfs(fl_method_call_get_args(method_call));
     } else if (strcmp(method, "createPDFFromMultipleImage") == 0) {
         response = create_pdf_from_multiple_images(fl_method_call_get_args(method_call));
-    } else if (strcmp(method, "createImageFromPDF") == 0) {
-        response = create_image_from_pdf(fl_method_call_get_args(method_call));
+    } else if (strcmp(method, "createImagesFromPDF") == 0) {
+        response = create_images_from_pdf(fl_method_call_get_args(method_call));
     } else {
         response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
     }
@@ -356,10 +356,10 @@ FlMethodResponse* create_pdf_from_multiple_images(FlValue* args) {
     return FL_METHOD_RESPONSE(fl_method_success_response_new(result));
 }
 
-FlMethodResponse* create_image_from_pdf(FlValue* args) {
+FlMethodResponse* create_images_from_pdf(FlValue* args) {
     if (fl_value_get_type(args) != FL_VALUE_TYPE_MAP) {
         return FL_METHOD_RESPONSE(fl_method_error_response_new(
-                "invalid_arguments", "Expected a map with inputPath, outputDirPath, width, height, compression and createOneImage keys", nullptr));
+                "invalid_arguments", "Expected a map with inputPath, outputDirPath, width, height, quality and createOneImage keys", nullptr));
     }
 
     // Get params from the map
@@ -383,14 +383,14 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
     // Cast height to C-int
     int64_t max_height = fl_value_get_int(max_height_value);
 
-    // Get compression (String)
-    FlValue* compression_value = fl_value_lookup_string(args, "compression");
-    if (!compression_value || fl_value_get_type(compression_value) != FL_VALUE_TYPE_INT) {
-        return FL_METHOD_RESPONSE(fl_method_error_response_new("invalid_arguments", "compression must be an int", nullptr));
+    // Get quality (String)
+    FlValue* quality_value = fl_value_lookup_string(args, "quality");
+    if (!quality_value || fl_value_get_type(quality_value) != FL_VALUE_TYPE_INT) {
+        return FL_METHOD_RESPONSE(fl_method_error_response_new("invalid_arguments", "quality must be an int", nullptr));
     }
 
     // Cast height to C-int
-    int compression = (int)fl_value_get_int(compression_value);
+    int quality = (int)fl_value_get_int(quality_value);
 
     FlValue* format_value = fl_value_lookup_string(args, "format");
     const bool jpeg = format_value && fl_value_get_type(format_value) == FL_VALUE_TYPE_STRING &&
@@ -488,7 +488,7 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
 
         // Save the combined bitmap to a PNG file
         std::string output_image_path = std::string(output_path) + "/image" + extension;
-        if (!save_bitmap(combined_bitmap, output_image_path, jpeg, compression)) {
+        if (!save_bitmap(combined_bitmap, output_image_path, jpeg, quality)) {
             FPDFBitmap_Destroy(combined_bitmap);
             FPDF_CloseDocument(doc);
             return FL_METHOD_RESPONSE(fl_method_error_response_new(
@@ -534,7 +534,7 @@ FlMethodResponse* create_image_from_pdf(FlValue* args) {
 
             // Save the bitmap to a PNG file
             std::string output_image_path = std::string(output_path) + "/image_" + std::to_string(i+1) + extension;
-            if (!save_bitmap(bitmap, output_image_path, jpeg, compression)) {
+            if (!save_bitmap(bitmap, output_image_path, jpeg, quality)) {
                 FPDF_ClosePage(page);
                 FPDF_CloseDocument(doc);
                 return FL_METHOD_RESPONSE(fl_method_error_response_new(

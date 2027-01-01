@@ -4,7 +4,7 @@
 
 namespace pdf_combiner {
 
-bool save_bitmap(FPDF_BITMAP bitmap, const std::string& output_path, bool jpeg, int compression) {
+bool save_bitmap(FPDF_BITMAP bitmap, const std::string& output_path, bool jpeg, int quality) {
     int width = FPDFBitmap_GetWidth(bitmap);
     int height = FPDFBitmap_GetHeight(bitmap);
     void* buffer = FPDFBitmap_GetBuffer(bitmap);
@@ -27,8 +27,6 @@ bool save_bitmap(FPDF_BITMAP bitmap, const std::string& output_path, bool jpeg, 
     }
 
     if (jpeg) {
-        // stb treats a quality of 0 as its default.
-        const int quality = compression < 100 ? 100 - compression : 1;
         return stbi_write_jpg(output_path.c_str(), width, height, 4, rgba_buffer.data(), quality) != 0;
     }
 

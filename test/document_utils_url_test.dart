@@ -117,7 +117,7 @@ void main() {
     });
 
     test(
-      'createImageFromPDF throws error for URL input that is not PDF',
+      'createImagesFromPDF throws error for URL input that is not PDF',
       () async {
         final tempDir = await Directory.systemTemp.createTemp(
           'create_img_test_',
@@ -126,7 +126,7 @@ void main() {
         final input = MergeInput.url(url);
 
         expect(
-          () => PdfCombiner.createImageFromPDF(
+          () => PdfCombiner.createImagesFromPDF(
             input: input,
             outputDirPath: tempDir.path,
           ),

@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pdf_combiner/models/image_compression.dart';
 import 'package:pdf_combiner/models/image_format.dart';
 import 'package:pdf_combiner/communication/pdf_combiner_method_channel.dart';
 import 'package:pdf_combiner/models/image_from_pdf_config.dart';
@@ -66,17 +65,17 @@ void main() {
     expect(result, 'created.pdf');
   });
 
-  test('createImageFromPDF calls method channel correctly', () async {
+  test('createImagesFromPDF calls method channel correctly', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(testChannel, (MethodCall methodCall) async {
-          if (methodCall.method == 'createImageFromPDF') {
+          if (methodCall.method == 'createImagesFromPDF') {
             expect(methodCall.arguments, {
               'path': 'file.pdf',
               'outputDirPath': '/output/path',
               'height': 400,
               'width': 400,
               'format': 'jpg',
-              'compression': 60,
+              'quality': 70,
               'createOneImage': false,
               'maxPages': 1,
             });
@@ -85,14 +84,14 @@ void main() {
           return null;
         });
 
-    final result = await platform.createImageFromPDF(
+    final result = await platform.createImagesFromPDF(
       input: MergeInput.path('file.pdf'),
       outputPath: '/output/path',
       config: ImageFromPdfConfig(
         rescale: ImageScale(width: 400, height: 400),
         createOneImage: false,
         maxPages: 1,
-        format: ImageFormat.jpeg(compression: ImageCompression.medium),
+        format: ImageFormat.jpeg(quality: 70),
       ),
     );
 

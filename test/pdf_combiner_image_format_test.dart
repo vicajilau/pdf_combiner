@@ -4,20 +4,22 @@ import 'package:pdf_combiner/pdf_combiner.dart';
 void main() {
   group('ImageFormat', () {
     test('png is lossless and the default of ImageFromPdfConfig', () {
-      const format = ImageFromPdfConfig();
+      const config = ImageFromPdfConfig();
 
-      expect(format.format.extension, 'png');
-      expect(format.format.isJpeg, isFalse);
-      expect(format.format.compression, ImageCompression.none);
+      expect(config.format.extension, 'png');
+      expect(config.format.isJpeg, isFalse);
+      expect(config.format.quality, 100);
     });
 
-    test('jpeg uses low compression unless told otherwise', () {
+    test('jpeg has a default quality of 80', () {
       expect(const ImageFormat.jpeg().extension, 'jpg');
-      expect(const ImageFormat.jpeg().compression, ImageCompression.low);
-      expect(
-        const ImageFormat.jpeg(compression: ImageCompression.high).compression,
-        ImageCompression.high,
-      );
+      expect(const ImageFormat.jpeg().quality, 80);
+      expect(const ImageFormat.jpeg(quality: 30).quality, 30);
+    });
+
+    test('jpeg rejects a quality out of range', () {
+      expect(() => ImageFormat.jpeg(quality: 0), throwsAssertionError);
+      expect(() => ImageFormat.jpeg(quality: 101), throwsAssertionError);
     });
   });
 }

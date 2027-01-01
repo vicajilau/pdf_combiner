@@ -18,20 +18,16 @@ import androidx.core.graphics.scale
 
 class ImageFromPdfConfig(
     val rescale: ImageScale,
-    val compression: CompressionLevel,
+    val quality: Int,
     val createOneImage: Boolean,
     val maxPages: Int? = null,
     val format: String = "png"
 ) {
     val compressFormat: Bitmap.CompressFormat
         get() = if (format == "jpg") Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
-
-    // PNG ignores the quality.
-    val quality: Int
-        get() = 100 - compression.value
 }
 
-class CreateImageFromPDF(private val result: MethodChannel.Result) {
+class CreateImagesFromPDF(private val result: MethodChannel.Result) {
 
     private val scope = CoroutineScope(Dispatchers.Main)
 

@@ -116,7 +116,7 @@ class PdfCombinerViewModel {
     }
     final directory = await _getOutputDirectory();
     final outputFilePath = '${directory?.path}';
-    final response = await PdfCombiner.createImageFromPDF(
+    final response = await PdfCombiner.createImagesFromPDF(
       input: selectedFiles.first,
       outputDirPath: outputFilePath,
     );

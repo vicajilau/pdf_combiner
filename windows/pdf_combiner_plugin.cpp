@@ -138,8 +138,8 @@ namespace pdf_combiner {
             this->merge_multiple_pdfs(*args, std::move(result));
         } else if (method_call.method_name() == "createPDFFromMultipleImage") {
             this->create_pdf_from_multiple_image(*args, std::move(result));
-        } else if (method_call.method_name() == "createImageFromPDF") {
-            this->create_image_from_pdf(*args, std::move(result));
+        } else if (method_call.method_name() == "createImagesFromPDF") {
+            this->create_images_from_pdf(*args, std::move(result));
         } else {
             result->NotImplemented();
         }
@@ -286,13 +286,13 @@ namespace pdf_combiner {
         result->Success(flutter::EncodableValue(output_path));
     }
 
-    void PdfCombinerPlugin::create_image_from_pdf(const flutter::EncodableMap& args,
+    void PdfCombinerPlugin::create_images_from_pdf(const flutter::EncodableMap& args,
                                                   std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
         std::string input_path = std::get<std::string>(args.at(flutter::EncodableValue("path")));
         std::string output_path = std::get<std::string>(args.at(flutter::EncodableValue("outputDirPath")));
         int max_width = std::get<int>(args.at(flutter::EncodableValue("width")));
         int max_height = std::get<int>(args.at(flutter::EncodableValue("height")));
-        int compression = std::get<int>(args.at(flutter::EncodableValue("compression")));
+        int quality = std::get<int>(args.at(flutter::EncodableValue("quality")));
         const bool jpeg = std::get<std::string>(args.at(flutter::EncodableValue("format"))) == "jpg";
         const std::string extension = jpeg ? ".jpg" : ".png";
         bool create_one_image = std::get<bool>(args.at(flutter::EncodableValue("createOneImage")));
@@ -341,7 +341,7 @@ namespace pdf_combiner {
                 FPDF_ClosePage(pages[i]);
             }
             std::string out_img = output_path + "/image" + extension;
-            save_bitmap(combined, out_img, jpeg, compression);
+            save_bitmap(combined, out_img, jpeg, quality);
             image_paths.push_back(flutter::EncodableValue(out_img));
             FPDFBitmap_Destroy(combined);
         } else {
@@ -360,7 +360,7 @@ namespace pdf_combiner {
                 FPDFBitmap_FillRect(bitmap, 0, 0, w, h, 0xFFFFFFFF);
                 FPDF_RenderPageBitmap(bitmap, page, 0, 0, w, h, 0, FPDF_ANNOT);
                 std::string out_img = output_path + "/image_" + std::to_string(i+1) + extension;
-                save_bitmap(bitmap, out_img, jpeg, compression);
+                save_bitmap(bitmap, out_img, jpeg, quality);
                 image_paths.push_back(flutter::EncodableValue(out_img));
                 FPDFBitmap_Destroy(bitmap);
                 FPDF_ClosePage(page);

@@ -5,7 +5,7 @@
 #include <string>
 
 namespace pdf_combiner {
-    bool save_bitmap(FPDF_BITMAP bitmap, const std::string& output_path, bool jpeg, int compression);
+    bool save_bitmap(FPDF_BITMAP bitmap, const std::string& output_path, bool jpeg, int quality);
 }
 
 #endif  // PDF_COMBINER_SAVE_BITMAP_TO_PNG_H_

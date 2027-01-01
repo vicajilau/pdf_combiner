@@ -95,20 +95,20 @@ class MethodChannelPdfCombiner extends PdfCombinerPlatform {
   /// - A `Future<List<String>?>` representing a list of image file paths. If the operation
   ///   is successful, it returns a list of file paths to the extracted images; otherwise, it returns `null`.
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
   }) async {
     final result = await methodChannel.invokeMethod<List<dynamic>>(
-      'createImageFromPDF',
+      'createImagesFromPDF',
       {
         'path': input.path,
         'outputDirPath': outputPath,
         'height': config.rescale.height,
         'width': config.rescale.width,
         'format': config.format.extension,
-        'compression': config.format.compression.value,
+        'quality': config.format.quality,
         'createOneImage': config.createOneImage,
         'maxPages': config.maxPages,
       },

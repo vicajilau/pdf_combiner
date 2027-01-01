@@ -41,9 +41,9 @@ public class PdfCombinerPlugin: NSObject, FlutterPlugin {
                     }
                 }
             }
-        case "createImageFromPDF":
+        case "createImagesFromPDF":
             DispatchQueue.global().async { [weak self] in
-                self?.createImageFromPDF(args : args) { operation in
+                self?.createImagesFromPDF(args : args) { operation in
                     DispatchQueue.main.sync {
                         switch operation {
                         case .success(let pathToFile):
@@ -135,15 +135,15 @@ private extension PdfCombinerPlugin {
     }
 
     //MARK: Images from pdf.
-    func createImageFromPDF(args: Dictionary<String, Any>, completionHandler: @escaping (Result<[String], PDFCombinerErrors>) -> Void) {
+    func createImagesFromPDF(args: Dictionary<String, Any>, completionHandler: @escaping (Result<[String], PDFCombinerErrors>) -> Void) {
         guard let path = args["path"] as? String,
               let outputDirPath = args["outputDirPath"] as? String,
               let width = args["width"] as? Int,
               let height = args["height"] as? Int,
-              let compression = args["compression"] as? Int,
+              let quality = args["quality"] as? Int,
               let createOneImage = args["createOneImage"] as? Bool
         else {
-            completionHandler(.failure(PDFCombinerErrors.wrongArguments(["path", "outputDirPath", "width", "height", "compression", "createOneImage"]))); return
+            completionHandler(.failure(PDFCombinerErrors.wrongArguments(["path", "outputDirPath", "width", "height", "quality", "createOneImage"]))); return
         }
 
         guard let pdfDocument = PDFDocument(url: URL(fileURLWithPath: path)) else {
@@ -153,7 +153,7 @@ private extension PdfCombinerPlugin {
         let maxPages = args["maxPages"] as? Int ?? pdfDocument.pageCount
         let format = args["format"] as? String ?? "png"
         let isJpeg = format == "jpg"
-        let compressionQuality = 1.0 - CGFloat(compression) / 100.0
+        let compressionQuality = CGFloat(quality) / 100.0
         var pdfImagesPath: [String] = []
         var imagePages: [ImagePage] = []
         let group = DispatchGroup()

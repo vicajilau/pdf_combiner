@@ -31,7 +31,7 @@ class MockPdfCombinerPlatformSuccess
   }
 
   @override
-  Future<List<String>?> createImageFromPDF({
+  Future<List<String>?> createImagesFromPDF({
     required MergeInput input,
     required String outputPath,
     ImageFromPdfConfig config = const ImageFromPdfConfig(),
@@ -188,13 +188,13 @@ void main() {
       });
     });
 
-    group('createImageFromPDF', () {
+    group('createImagesFromPDF', () {
       test('throws error when file exists but is not PDF', () async {
         final txtFile = File('$tempPath/not_a_pdf.pdf');
         await txtFile.writeAsString('This is not a PDF');
 
         expect(
-          () => PdfCombiner.createImageFromPDF(
+          () => PdfCombiner.createImagesFromPDF(
             input: MergeInput.path(txtFile.path),
             outputDirPath: tempPath,
           ),
@@ -214,7 +214,7 @@ void main() {
         final notPdfBytes = Uint8List.fromList([0x00, 0x01, 0x02, 0x03]);
 
         expect(
-          () => PdfCombiner.createImageFromPDF(
+          () => PdfCombiner.createImagesFromPDF(
             input: MergeInput.bytes(notPdfBytes),
             outputDirPath: tempPath,
           ),
@@ -243,7 +243,7 @@ void main() {
           0x34,
         ]);
 
-        final result = await PdfCombiner.createImageFromPDF(
+        final result = await PdfCombiner.createImagesFromPDF(
           input: MergeInput.bytes(pdfBytes),
           outputDirPath: tempPath,
         );
