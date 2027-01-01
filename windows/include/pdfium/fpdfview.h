@@ -21,16 +21,11 @@
 // clang-format off
 
 #include <stddef.h>
+#include <stdint.h>
 
 #if defined(_WIN32) && !defined(__WINDOWS__)
 #include <windows.h>
 #endif
-
-#ifdef PDF_ENABLE_XFA
-// PDF_USE_XFA is set in confirmation that this version of PDFium can support
-// XFA forms as requested by the PDF_ENABLE_XFA setting.
-#define PDF_USE_XFA
-#endif  // PDF_ENABLE_XFA
 
 // PDF object types
 #define FPDF_OBJECT_UNKNOWN 0
@@ -237,6 +232,15 @@ typedef enum {
   FPDF_RENDERERTYPE_SKIA = 1,
 } FPDF_RENDERER_TYPE;
 
+// PDF font library types - Experimental.
+// Selection of font backend library to use.
+typedef enum {
+  // FreeType - https://freetype.org/
+  FPDF_FONTBACKENDTYPE_FREETYPE = 0,
+  // Fontations - https://github.com/googlefonts/fontations/
+  FPDF_FONTBACKENDTYPE_FONTATIONS = 1,
+} FPDF_FONT_BACKEND_TYPE;
+
 // Process-wide options for initializing the library.
 typedef struct FPDF_LIBRARY_CONFIG_ {
   // Version number of the interface. Currently must be 2.
@@ -267,13 +271,38 @@ typedef struct FPDF_LIBRARY_CONFIG_ {
 
   // Version 4 - Experimental.
 
-  // Explicit specification of core renderer to use. |m_RendererType| must be
-  // a valid value for |FPDF_LIBRARY_CONFIG| versions of this level or higher,
-  // or else the initialization will fail with an immediate crash.
+  // Explicit specification of 2D graphics rendering library to use.
+  // |m_RendererType| must be a valid value for |FPDF_LIBRARY_CONFIG| versions
+  // of this level or higher, or else the initialization will fail with an
+  // immediate crash.
   // Note that use of a specified |FPDF_RENDERER_TYPE| value for which the
-  // corresponding render library is not included in the build will similarly
-  // fail with an immediate crash.
+  // corresponding 2D graphics rendering library is not included in the build
+  // will similarly fail with an immediate crash.
   FPDF_RENDERER_TYPE m_RendererType;
+
+  // Version 5 - Experimental.
+
+  // Explicit specification of font library to use.
+  // |m_FontLibraryType| must be a valid value for |FPDF_LIBRARY_CONFIG|
+  // versions of this level or higher, or else the initialization will fail with
+  // an immediate crash.
+  // Note that use of a specified |FPDF_FONT_BACKEND_TYPE| value for which the
+  // corresponding font library is not included in the build will similarly fail
+  // with an immediate crash.
+  FPDF_FONT_BACKEND_TYPE m_FontLibraryType;
+
+  // Version 6 - Experimental.
+
+  // Boolean to specify whether the experimental PDF 2.0 /BrotliDecode filter
+  // is enabled. For setting the bool to true to have an effect, PDFium must be
+  // built with |PDF_ENABLE_BROTLI|.
+  FPDF_BOOL m_BrotliEnabled;
+
+  // Version 7 - Experimental.
+
+  // Boolean to specify whether PDFium creates a dedicated v8::Isolate for each
+  // document. When true, |m_pIsolate| must be NULL.
+  FPDF_BOOL m_IsolatePerDocument;
 } FPDF_LIBRARY_CONFIG;
 
 // Function: FPDF_InitLibraryWithConfig
@@ -330,6 +359,36 @@ FPDF_EXPORT void FPDF_CALLCONV FPDF_DestroyLibrary();
 //          None.
 FPDF_EXPORT void FPDF_CALLCONV FPDF_SetSandBoxPolicy(FPDF_DWORD policy,
                                                      FPDF_BOOL enable);
+
+// Experimental API.
+// Callback function type that supplies entropy to PDFium's random number
+// generator. Implementations fill |length| bytes starting at |buffer| with
+// random data.
+// Parameters:
+//          buffer -   Pointer to the output buffer to fill.
+//          length -   Number of bytes to write to |buffer|.
+// Return value:
+//          True on success, false on failure.
+typedef FPDF_BOOL (*FPDF_ENTROPY_SOURCE)(uint8_t* buffer, size_t length);
+
+// Experimental API.
+// Function: FPDF_SetEntropySource
+//          Set the callback that supplies entropy for PDFium's random number
+//          generator.
+// Parameters:
+//          source -   Callback function to fill buffers with random bytes, or
+//                     NULL to restore the default generator.
+// Return value:
+//          None.
+// Comments:
+//          When set, PDFium calls |source| to obtain random bytes. If |source|
+//          is NULL or returns false, PDFium falls back to its built-in
+//          pseudo-random number generator.
+//          Embedders may call this before FPDF_InitLibrary() or
+//          FPDF_InitLibraryWithConfig(). This does not affect V8's entropy
+//          source when V8 is enabled.
+FPDF_EXPORT void FPDF_CALLCONV
+FPDF_SetEntropySource(FPDF_ENTROPY_SOURCE source);
 
 #if defined(_WIN32)
 // Experimental API.
@@ -695,6 +754,8 @@ FPDF_EXPORT FPDF_PAGE FPDF_CALLCONV FPDF_LoadPage(FPDF_DOCUMENT document,
 // Return value:
 //          Page width (excluding non-displayable area) measured in points.
 //          One point is 1/72 inch (around 0.3528 mm).
+// Comments:
+//          Changing the rotation of |page| affects the return value.
 FPDF_EXPORT float FPDF_CALLCONV FPDF_GetPageWidthF(FPDF_PAGE page);
 
 // Function: FPDF_GetPageWidth
@@ -707,6 +768,8 @@ FPDF_EXPORT float FPDF_CALLCONV FPDF_GetPageWidthF(FPDF_PAGE page);
 // Note:
 //          Prefer FPDF_GetPageWidthF() above. This will be deprecated in the
 //          future.
+// Comments:
+//          Changing the rotation of |page| affects the return value.
 FPDF_EXPORT double FPDF_CALLCONV FPDF_GetPageWidth(FPDF_PAGE page);
 
 // Experimental API
@@ -717,6 +780,8 @@ FPDF_EXPORT double FPDF_CALLCONV FPDF_GetPageWidth(FPDF_PAGE page);
 // Return value:
 //          Page height (excluding non-displayable area) measured in points.
 //          One point is 1/72 inch (around 0.3528 mm)
+// Comments:
+//          Changing the rotation of |page| affects the return value.
 FPDF_EXPORT float FPDF_CALLCONV FPDF_GetPageHeightF(FPDF_PAGE page);
 
 // Function: FPDF_GetPageHeight
@@ -729,6 +794,8 @@ FPDF_EXPORT float FPDF_CALLCONV FPDF_GetPageHeightF(FPDF_PAGE page);
 // Note:
 //          Prefer FPDF_GetPageHeightF() above. This will be deprecated in the
 //          future.
+// Comments:
+//          Changing the rotation of |page| affects the return value.
 FPDF_EXPORT double FPDF_CALLCONV FPDF_GetPageHeight(FPDF_PAGE page);
 
 // Experimental API.
@@ -1074,6 +1141,7 @@ FPDF_EXPORT FPDF_BITMAP FPDF_CALLCONV FPDFBitmap_Create(int width,
 
 // More DIB formats
 // Unknown or unsupported format.
+// All of the colors are listed in order of LSB to MSB.
 #define FPDFBitmap_Unknown 0
 // Gray scale bitmap, one byte per pixel.
 #define FPDFBitmap_Gray 1
@@ -1082,7 +1150,13 @@ FPDF_EXPORT FPDF_BITMAP FPDF_CALLCONV FPDFBitmap_Create(int width,
 // 4 bytes per pixel, byte order: blue, green, red, unused.
 #define FPDFBitmap_BGRx 3
 // 4 bytes per pixel, byte order: blue, green, red, alpha.
+// Pixel components are independent of alpha.
 #define FPDFBitmap_BGRA 4
+// 4 bytes per pixel, byte order: blue, green, red, alpha.
+// Pixel components are premultiplied by alpha.
+// Note that this is experimental and only supported when rendering with
+// |FPDF_RENDERER_TYPE| is set to |FPDF_RENDERERTYPE_SKIA|.
+#define FPDFBitmap_BGRA_Premul 5
 
 // Function: FPDFBitmap_CreateEx
 //          Create a device independent bitmap (FXDIB)
