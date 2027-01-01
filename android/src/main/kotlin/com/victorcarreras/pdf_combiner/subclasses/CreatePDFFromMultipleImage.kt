@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import androidx.core.graphics.scale
 
 class ImageScale(
@@ -37,29 +38,31 @@ class CreatePDFFromMultipleImage(private val result: MethodChannel.Result) {
                     val height = config.rescale.maxHeight
                     
                     try {
-                        FileOutputStream(file).use { fileOutputStream ->
-                            for ((index, item) in inputPaths.withIndex()) {
-                                val bitmap: Bitmap? = if (width == 0 && height == 0) {
-                                    BitmapFactory.decodeFile(item)
-                                } else {
-                                    rescaleImage(item, width, height, config.keepAspectRatio)
-                                }
-
-                                if (bitmap != null) {
-                                    val pageInfo = PdfDocument.PageInfo.Builder(
-                                        bitmap.width,
-                                        bitmap.height,
-                                        index + 1
-                                    ).create()
-                                    val page = pdfDocument.startPage(pageInfo)
-                                    val canvas = page.canvas
-                                    canvas.drawBitmap(bitmap, 0f, 0f, null)
-                                    pdfDocument.finishPage(page)
-                                    bitmap.recycle()
-                                }
+                        for ((index, item) in inputPaths.withIndex()) {
+                            val bitmap: Bitmap? = if (width == 0 && height == 0) {
+                                BitmapFactory.decodeFile(item)
+                            } else {
+                                rescaleImage(item, width, height, config.keepAspectRatio)
                             }
-                            pdfDocument.writeTo(fileOutputStream)
+                            // An image that cannot be read fails the whole document
+                            // instead of being left out of it.
+                            if (bitmap == null) {
+                                throw IOException("Failed to load image: $item")
+                            }
+
+                            val pageInfo = PdfDocument.PageInfo.Builder(
+                                bitmap.width,
+                                bitmap.height,
+                                index + 1
+                            ).create()
+                            val page = pdfDocument.startPage(pageInfo)
+                            val canvas = page.canvas
+                            canvas.drawBitmap(bitmap, 0f, 0f, null)
+                            pdfDocument.finishPage(page)
+                            bitmap.recycle()
                         }
+                        // Opened last, so a failure does not leave a broken file.
+                        FileOutputStream(file).use { pdfDocument.writeTo(it) }
                     } finally {
                         pdfDocument.close()
                     }
@@ -80,23 +83,16 @@ class CreatePDFFromMultipleImage(private val result: MethodChannel.Result) {
     ): Bitmap? {
         val originalBitmap = BitmapFactory.decodeFile(imagePath) ?: return null
 
-        val scaledBitmap = if (keepAspectRatio) {
-            val aspectRatio = originalBitmap.width.toFloat() / originalBitmap.height.toFloat()
-            val targetWidth: Int
-            val targetHeight: Int
-
-            if (originalBitmap.width > originalBitmap.height) {
-                targetWidth = width
-                targetHeight = (width / aspectRatio).toInt()
-            } else {
-                targetHeight = height
-                targetWidth = (height * aspectRatio).toInt()
-            }
-
-            originalBitmap.scale(targetWidth, targetHeight)
+        // A side set to 0 follows the aspect ratio of the image, and so does the
+        // height when the aspect ratio has to be kept.
+        val ratio = originalBitmap.height.toFloat() / originalBitmap.width
+        val targetWidth = if (width > 0) width else (height / ratio).toInt().coerceAtLeast(1)
+        val targetHeight = if (height > 0 && (width == 0 || !keepAspectRatio)) {
+            height
         } else {
-            originalBitmap.scale(width, height)
+            (targetWidth * ratio).toInt().coerceAtLeast(1)
         }
+        val scaledBitmap = originalBitmap.scale(targetWidth, targetHeight)
         if (scaledBitmap != originalBitmap) {
             originalBitmap.recycle()
         }

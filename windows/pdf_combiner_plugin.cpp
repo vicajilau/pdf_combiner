@@ -180,9 +180,13 @@ namespace pdf_combiner {
         file_write.WriteBlock = MyWriteBlock;
         file_write.filename = output_path.c_str();
         file_write.file = nullptr;
-        FPDF_SaveAsCopy(new_doc, (FPDF_FILEWRITE*)&file_write, FPDF_NO_INCREMENTAL);
+        const bool saved = FPDF_SaveAsCopy(new_doc, (FPDF_FILEWRITE*)&file_write, FPDF_NO_INCREMENTAL);
         if (file_write.file) fclose(file_write.file);
         FPDF_CloseDocument(new_doc);
+        if (!saved) {
+            result->Error("document_save_failed", "Failed to save: " + output_path);
+            return;
+        }
         result->Success(flutter::EncodableValue(output_path));
     }
 
@@ -208,90 +212,129 @@ namespace pdf_combiner {
         for (const auto& path : input_paths) {
             std::string current_path = path;
             bool is_temp = false;
-            
+
+            // An image that cannot be added fails the whole document instead of
+            // being left out of it.
+            const auto fail = [&](const std::string& reason) {
+                if (is_temp) DeleteFileA(current_path.c_str());
+                FPDF_CloseDocument(new_doc);
+                result->Error("image_loading_failed", reason + ": " + path);
+            };
+
             bool is_heic = (path.find(".heic") != std::string::npos || path.find(".HEIC") != std::string::npos ||
                            path.find(".heif") != std::string::npos || path.find(".HEIF") != std::string::npos);
-            
-            bool is_jpg = (path.find(".jpg") != std::string::npos || path.find(".JPG") != std::string::npos ||
-                           path.find(".jpeg") != std::string::npos || path.find(".JPEG") != std::string::npos);
 
             if (is_heic) {
                 current_path = ProcessHeic(path);
-                if (current_path.empty()) continue;
+                if (current_path.empty()) {
+                    fail("Failed to load HEIC image, which requires libheif");
+                    return;
+                }
                 is_temp = true;
-                is_jpg = true;
             }
 
-            int w, h, c;
-            if (max_width != 0 || max_height != 0) {
-                unsigned char* pixels = stbi_load(current_path.c_str(), &w, &h, &c, 3);
-                if (pixels) {
-                    int new_width = (max_width != 0) ? max_width : w;
-                    int new_height = (max_height != 0) ? (keep_aspect_ratio ? static_cast<int>(max_width * (static_cast<double>(h) / w)) : max_height) : h;
-                    unsigned char* resized_data = (unsigned char*)malloc(new_width * new_height * 3);
-                    if (resized_data && stbir_resize_uint8_linear(pixels, w, h, 0, resized_data, new_width, new_height, 0, STBIR_RGB)) {
-                        std::string resized_path = path + ".resized.jpg";
-                        if (stbi_write_jpg(resized_path.c_str(), new_width, new_height, 3, resized_data, 80)) {
-                            if (is_temp) DeleteFileA(current_path.c_str());
-                            current_path = resized_path;
-                            is_temp = true;
-                            is_jpg = true;
-                            w = new_width; h = new_height;
-                        }
-                        free(resized_data);
-                    }
-                    stbi_image_free(pixels);
-                }
-            } else if (!is_jpg) {
-                unsigned char* pixels = stbi_load(current_path.c_str(), &w, &h, &c, 3);
-                if (pixels) {
-                    std::string converted_path = path + ".conv.jpg";
-                    if (stbi_write_jpg(converted_path.c_str(), w, h, 3, pixels, 80)) {
-                        if (is_temp) DeleteFileA(current_path.c_str());
-                        current_path = converted_path;
-                        is_temp = true;
-                        is_jpg = true;
-                    }
-                    stbi_image_free(pixels);
-                }
-            } else {
-                stbi_info(current_path.c_str(), &w, &h, &c);
+            // The content tells the format: the extension may be missing or wrong.
+            bool is_jpg = false;
+            {
+                std::ifstream header(current_path, std::ios::binary);
+                is_jpg = header.get() == 0xFF && header.get() == 0xD8;
             }
 
-            if (is_jpg && !current_path.empty()) {
-                FPDF_PAGE new_page = FPDFPage_New(new_doc, FPDF_GetPageCount(new_doc), (double)w, (double)h);
-                FPDF_PAGEOBJECT image_obj = FPDFPageObj_NewImageObj(new_doc);
-                
-                std::ifstream file(current_path, std::ios::binary | std::ios::ate);
-                if (file.is_open()) {
-                    std::streamsize size = file.tellg();
-                    file.seekg(0, std::ios::beg);
-                    std::vector<char> buffer(size);
-                    if (file.read(buffer.data(), size)) {
-                        FPDF_FILEACCESS access;
-                        access.m_FileLen = (unsigned long)size;
-                        access.m_Param = buffer.data();
-                        access.m_GetBlock = [](void* param, unsigned long pos, unsigned char* buf, unsigned long sz) -> int {
-                            memcpy(buf, (char*)param + pos, sz);
-                            return 1;
-                        };
-                        FPDFImageObj_LoadJpegFileInline(nullptr, 0, image_obj, &access);
-                        FPDFPageObj_Transform(image_obj, (double)w, 0, 0, (double)h, 0, 0);
-                        FPDFPage_InsertObject(new_page, image_obj);
-                        FPDFPage_GenerateContent(new_page);
-                    }
+            int w = 0, h = 0, c = 0;
+            if (max_width != 0 || max_height != 0 || !is_jpg) {
+                unsigned char* pixels = stbi_load(current_path.c_str(), &w, &h, &c, 3);
+                if (!pixels) {
+                    fail("Failed to load image");
+                    return;
                 }
+                int new_width = w;
+                int new_height = h;
+                if (max_width != 0 || max_height != 0) {
+                    // A side set to 0 follows the aspect ratio of the image, and
+                    // so does the height when the aspect ratio has to be kept.
+                    const double ratio = static_cast<double>(h) / w;
+                    new_width = max_width != 0 ? max_width : (std::max)(1, static_cast<int>(max_height / ratio));
+                    new_height = max_height != 0 && (max_width == 0 || !keep_aspect_ratio)
+                                     ? max_height
+                                     : (std::max)(1, static_cast<int>(new_width * ratio));
+                }
+
+                std::vector<unsigned char> resized;
+                const unsigned char* output = pixels;
+                if (new_width != w || new_height != h) {
+                    resized.resize(static_cast<size_t>(new_width) * new_height * 3);
+                    if (!stbir_resize_uint8_linear(pixels, w, h, 0, resized.data(), new_width, new_height, 0, STBIR_RGB)) {
+                        stbi_image_free(pixels);
+                        fail("Failed to resize image");
+                        return;
+                    }
+                    output = resized.data();
+                }
+
+                const std::string converted_path = path + ".conv.jpg";
+                const bool written = stbi_write_jpg(converted_path.c_str(), new_width, new_height, 3, output, 80) != 0;
+                stbi_image_free(pixels);
+                if (!written) {
+                    fail("Failed to convert image");
+                    return;
+                }
+                if (is_temp) DeleteFileA(current_path.c_str());
+                current_path = converted_path;
+                is_temp = true;
+                w = new_width;
+                h = new_height;
+            } else if (!stbi_info(current_path.c_str(), &w, &h, &c)) {
+                fail("Failed to load image");
+                return;
+            }
+
+            std::ifstream file(current_path, std::ios::binary | std::ios::ate);
+            if (!file.is_open()) {
+                fail("Failed to read image");
+                return;
+            }
+            const std::streamsize size = file.tellg();
+            file.seekg(0, std::ios::beg);
+            std::vector<char> buffer(size);
+            if (!file.read(buffer.data(), size)) {
+                fail("Failed to read image");
+                return;
+            }
+            file.close();
+
+            FPDF_FILEACCESS access;
+            access.m_FileLen = (unsigned long)size;
+            access.m_Param = buffer.data();
+            access.m_GetBlock = [](void* param, unsigned long pos, unsigned char* buf, unsigned long sz) -> int {
+                memcpy(buf, (char*)param + pos, sz);
+                return 1;
+            };
+
+            FPDF_PAGE new_page = FPDFPage_New(new_doc, FPDF_GetPageCount(new_doc), (double)w, (double)h);
+            FPDF_PAGEOBJECT image_obj = FPDFPageObj_NewImageObj(new_doc);
+            if (!FPDFImageObj_LoadJpegFileInline(nullptr, 0, image_obj, &access)) {
+                FPDFPageObj_Destroy(image_obj);
                 FPDF_ClosePage(new_page);
+                fail("Failed to add image");
+                return;
             }
+            FPDFPageObj_Transform(image_obj, (double)w, 0, 0, (double)h, 0, 0);
+            FPDFPage_InsertObject(new_page, image_obj);
+            FPDFPage_GenerateContent(new_page);
+            FPDF_ClosePage(new_page);
 
             if (is_temp) DeleteFileA(current_path.c_str());
         }
 
         MyFileWrite fw;
         fw.version = 1; fw.WriteBlock = MyWriteBlock; fw.filename = output_path.c_str(); fw.file = nullptr;
-        FPDF_SaveAsCopy(new_doc, (FPDF_FILEWRITE*)&fw, FPDF_NO_INCREMENTAL);
+        const bool saved = FPDF_SaveAsCopy(new_doc, (FPDF_FILEWRITE*)&fw, FPDF_NO_INCREMENTAL);
         if (fw.file) fclose(fw.file);
         FPDF_CloseDocument(new_doc);
+        if (!saved) {
+            result->Error("document_save_failed", "Failed to save: " + output_path);
+            return;
+        }
         result->Success(flutter::EncodableValue(output_path));
     }
 
@@ -350,9 +393,14 @@ namespace pdf_combiner {
                 FPDF_ClosePage(pages[i]);
             }
             std::string out_img = output_path + "/image" + extension;
-            save_bitmap(combined, out_img, jpeg, quality);
-            image_paths.push_back(flutter::EncodableValue(out_img));
+            const bool saved = save_bitmap(combined, out_img, jpeg, quality);
             FPDFBitmap_Destroy(combined);
+            if (!saved) {
+                FPDF_CloseDocument(doc);
+                result->Error("image_save_failed", "Failed to save: " + out_img);
+                return;
+            }
+            image_paths.push_back(flutter::EncodableValue(out_img));
         } else {
             for (int i = 0; i < page_count; ++i) {
                 FPDF_PAGE page = FPDF_LoadPage(doc, i);
@@ -369,10 +417,15 @@ namespace pdf_combiner {
                 FPDFBitmap_FillRect(bitmap, 0, 0, w, h, 0xFFFFFFFF);
                 FPDF_RenderPageBitmap(bitmap, page, 0, 0, w, h, 0, FPDF_ANNOT);
                 std::string out_img = output_path + "/image_" + std::to_string(i+1) + extension;
-                save_bitmap(bitmap, out_img, jpeg, quality);
-                image_paths.push_back(flutter::EncodableValue(out_img));
+                const bool saved = save_bitmap(bitmap, out_img, jpeg, quality);
                 FPDFBitmap_Destroy(bitmap);
                 FPDF_ClosePage(page);
+                if (!saved) {
+                    FPDF_CloseDocument(doc);
+                    result->Error("image_save_failed", "Failed to save: " + out_img);
+                    return;
+                }
+                image_paths.push_back(flutter::EncodableValue(out_img));
             }
         }
         FPDF_CloseDocument(doc);

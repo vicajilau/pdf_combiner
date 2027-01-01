@@ -117,10 +117,16 @@ private extension PdfCombinerPlugin {
                 completionHandler(.failure(PDFCombinerErrors.cannotReadFile(path))); return
             }
             var resizedImage: NSImage
-            if width > 0 && height > 0 && keepAspectRatio {
+            if width > 0 && height > 0 {
+                resizedImage = keepAspectRatio
+                    ? image.resize(width: width)
+                    : image.resize(width: width, height: height)
+            } else if width > 0 {
                 resizedImage = image.resize(width: width)
-            } else if width > 0 && height > 0 && !keepAspectRatio {
-                resizedImage = image.resize(width: width, height: height)
+            } else if height > 0 {
+                // A side set to 0 follows the aspect ratio of the image.
+                let scaledWidth = CGFloat(height) * image.size.width / image.size.height
+                resizedImage = image.resize(width: max(1, Int(scaledWidth)))
             } else {
                 resizedImage = image
             }

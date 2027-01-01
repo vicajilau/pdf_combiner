@@ -279,7 +279,9 @@ The `PdfFromMultipleImageConfig` class is used to configure how images are proce
 **Parameters:**
 
 - `rescale` (default: `ImageScale.original`): Defines the scaling configuration for the images.
-- `keepAspectRatio` (default: `true`): Ensures that the aspect ratio of the images is preserved when scaling.
+- `keepAspectRatio` (default: `true`): Ensures that the aspect ratio of the images is preserved when scaling. With both sides of `rescale` set, the width is used and the height follows it.
+
+A side of `rescale` set to `0` follows the aspect ratio of each image.
 
 Example Usage:
 

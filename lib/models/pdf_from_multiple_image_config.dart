@@ -3,6 +3,9 @@ import 'image_scale.dart';
 /// Configuration for generating a PDF from multiple images.
 class PdfFromMultipleImageConfig {
   /// The scale to apply to the images when generating the PDF.
+  ///
+  /// A side set to `0` follows the aspect ratio of each image. With both sides
+  /// set and [keepAspectRatio], the width is used and the height follows it.
   final ImageScale rescale;
 
   /// Indicates whether to maintain the aspect ratio of the images.

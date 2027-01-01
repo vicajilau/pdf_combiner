@@ -5,6 +5,10 @@
 * Every failure is now thrown as a `PdfCombinerException`. Native errors used to reach you as a `PlatformException`, and file or download errors with their own types. The original error is available in `PdfCombinerException.cause`.
 * Merging now fails if one of the documents cannot be read, on every platform. iOS, macOS, Windows and web used to leave it out without any error.
 * Removed the Fuchsia entry from `pubspec.yaml`, as there was no implementation.
+* Creating a PDF from images now fails if one of them cannot be read. Android, Linux and Windows used to leave it out without any error.
+* `PdfFromMultipleImageConfig` gives the same page sizes on every platform. With both sides set and `keepAspectRatio`, the width is used: Android used the longer side of the image and web ignored `keepAspectRatio`. A side set to `0` follows the aspect ratio, which used to be ignored, distort the image or crash depending on the platform.
+* Fixed Linux writing the new PDF after the previous one when the output file already existed.
+* Windows now reports an error when a PDF or an image cannot be saved.
 * Renamed `createImageFromPDF` to `createImagesFromPDF`.
 * Replaced `ImageCompression` and `ImageFromPdfConfig.compression` with `ImageFromPdfConfig.format`. Use `ImageFormat.jpeg(quality: ...)` to get lighter `.jpg` files on every platform; `ImageFormat.png()` is the default. Compression was previously ignored on Android, Linux, Windows and web.
 

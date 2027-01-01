@@ -296,6 +296,48 @@ void main() {
   });
 
   group('mergeMultiplePDFs Integration Tests', () {
+    testWidgets('Test merging again replaces the previous file', (
+      tester,
+    ) async {
+      final helper = TestFileHelper([
+        'assets/document_1.pdf',
+        'assets/document_2.pdf',
+      ]);
+      final inputPaths = await helper.prepareInputFiles();
+      final outputPath = await helper.getOutputFilePath('merged_twice.pdf');
+      Future<int> merge() async {
+        await PdfCombiner.mergeMultiplePDFs(
+          inputs: inputPaths.map((p) => MergeInput.path(p)).toList(),
+          outputPath: outputPath,
+        );
+        return File(outputPath).length();
+      }
+
+      final size = await merge();
+
+      expect(await merge(), closeTo(size, size * 0.1));
+    }, timeout: Timeout.none);
+
+    testWidgets('Test creating a PDF fails if an image is broken', (
+      tester,
+    ) async {
+      final helper = TestFileHelper(['assets/image_1.jpeg']);
+      final inputPaths = await helper.prepareInputFiles();
+      final broken = File('${TestFileHelper.basePath}/broken.jpg');
+      await broken.writeAsBytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 1, 2, 3]);
+
+      await expectLater(
+        PdfCombiner.createPDFFromMultipleImages(
+          inputs: [
+            MergeInput.path(inputPaths[0]),
+            MergeInput.path(broken.path),
+          ],
+          outputPath: await helper.getOutputFilePath('with_broken_image.pdf'),
+        ),
+        throwsA(isA<PdfCombinerException>()),
+      );
+    }, timeout: Timeout.none);
+
     testWidgets('Test merging fails if a document is broken', (tester) async {
       final helper = TestFileHelper(['assets/document_1.pdf']);
       final inputPaths = await helper.prepareInputFiles();
