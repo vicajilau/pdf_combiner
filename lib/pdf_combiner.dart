@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:pdf_combiner/communication/pdf_combiner_platform_interface.dart';
 import 'package:pdf_combiner/exception/pdf_combiner_exception.dart';
 import 'package:pdf_combiner/models/image_from_pdf_config.dart';
@@ -20,6 +21,8 @@ export 'package:pdf_combiner/models/pdf_from_multiple_image_config.dart';
 /// It communicates with the platform-specific implementation of the PDF combiner using
 /// the `PdfCombinerPlatform` interface. This class exposes a method to combine PDFs
 /// and handles errors that may occur during the process.
+///
+/// Every failure of its methods is thrown as a [PdfCombinerException].
 class PdfCombiner {
   /// A boolean flag to indicate whether mocking is enabled.
   /// When set to true, isolates will not be executed, allowing tests to pass
@@ -63,7 +66,9 @@ class PdfCombiner {
       throw (PdfCombinerException(
         PdfCombinerMessages.emptyParameterMessage("outputPath"),
       ));
-    } else {
+    }
+
+    try {
       for (int i = 0; i < inputs.length; i++) {
         final input = inputs[i];
         final isPDF = await DocumentUtils.isPDF(input);
@@ -88,14 +93,14 @@ class PdfCombiner {
           mutablePaths[i] = MergeInput.path(response);
         }
       }
-      final response = await PdfCombiner.mergeMultiplePDFs(
+      return await PdfCombiner.mergeMultiplePDFs(
         inputs: mutablePaths,
         outputPath: outputPath,
       );
-
+    } catch (e, stackTrace) {
+      Error.throwWithStackTrace(_asPdfCombinerException(e), stackTrace);
+    } finally {
       DocumentUtils.removeTemporalFiles(temporalPaths);
-
-      return response;
     }
   }
 
@@ -176,8 +181,8 @@ class PdfCombiner {
           );
           throw exception;
         }
-      } catch (e) {
-        throw e is Exception ? e : PdfCombinerException(e.toString());
+      } catch (e, stackTrace) {
+        Error.throwWithStackTrace(_asPdfCombinerException(e), stackTrace);
       } finally {
         DocumentUtils.removeTemporalFiles(temporalFilePaths);
         DocumentUtils.clearCache();
@@ -263,8 +268,8 @@ class PdfCombiner {
             );
           }
         }
-      } catch (e) {
-        throw e is Exception ? e : PdfCombinerException(e.toString());
+      } catch (e, stackTrace) {
+        Error.throwWithStackTrace(_asPdfCombinerException(e), stackTrace);
       } finally {
         DocumentUtils.removeTemporalFiles(temportalFilePaths);
         DocumentUtils.clearCache();
@@ -356,8 +361,8 @@ class PdfCombiner {
           throw PdfCombinerException(PdfCombinerMessages.errorMessage);
         }
       }
-    } catch (e) {
-      throw e is Exception ? e : PdfCombinerException(e.toString());
+    } catch (e, stackTrace) {
+      Error.throwWithStackTrace(_asPdfCombinerException(e), stackTrace);
     } finally {
       if (temportalFilePath != null) {
         DocumentUtils.removeTemporalFiles([temportalFilePath]);
@@ -365,4 +370,14 @@ class PdfCombiner {
       DocumentUtils.clearCache();
     }
   }
+
+  static PdfCombinerException _asPdfCombinerException(Object error) =>
+      switch (error) {
+        PdfCombinerException() => error,
+        PlatformException(:final message, :final code) => PdfCombinerException(
+          message ?? code,
+          cause: error,
+        ),
+        _ => PdfCombinerException(error.toString(), cause: error),
+      };
 }

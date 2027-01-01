@@ -116,17 +116,13 @@ void main() {
           outputDirPath: outputPath,
         ),
         throwsA(
-          anyOf(
-            isA<PdfCombinerException>().having(
-              (e) => e.message,
-              'message',
-              anyOf(
-                contains('does not exist'),
-                contains('PathNotFoundException'),
-              ),
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            anyOf(
+              contains('does not exist'),
+              contains('PathNotFoundException'),
             ),
-            isA<PathNotFoundException>(),
-            isA<FileSystemException>(),
           ),
         ),
       );
@@ -143,17 +139,13 @@ void main() {
           outputDirPath: outputPath,
         ),
         throwsA(
-          anyOf(
-            isA<PdfCombinerException>().having(
-              (e) => e.message,
-              'message',
-              anyOf(
-                contains('does not exist'),
-                contains('PathNotFoundException'),
-              ),
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            anyOf(
+              contains('does not exist'),
+              contains('PathNotFoundException'),
             ),
-            isA<PathNotFoundException>(),
-            isA<FileSystemException>(),
           ),
         ),
       );
@@ -233,17 +225,13 @@ void main() {
           outputPath: outputPath,
         ),
         throwsA(
-          anyOf(
-            isA<PdfCombinerException>().having(
-              (e) => e.message,
-              'message',
-              anyOf(
-                contains('does not exist'),
-                contains('PathNotFoundException'),
-              ),
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            anyOf(
+              contains('does not exist'),
+              contains('PathNotFoundException'),
             ),
-            isA<PathNotFoundException>(),
-            isA<FileSystemException>(),
           ),
         ),
       );
@@ -263,17 +251,13 @@ void main() {
           outputPath: outputPath,
         ),
         throwsA(
-          anyOf(
-            isA<PdfCombinerException>().having(
-              (e) => e.message,
-              'message',
-              anyOf(
-                contains('does not exist'),
-                contains('PathNotFoundException'),
-              ),
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            anyOf(
+              contains('does not exist'),
+              contains('PathNotFoundException'),
             ),
-            isA<PathNotFoundException>(),
-            isA<FileSystemException>(),
           ),
         ),
       );
@@ -326,7 +310,7 @@ void main() {
           ],
           outputPath: await helper.getOutputFilePath('merged_output.pdf'),
         ),
-        throwsA(isA<Exception>()),
+        throwsA(isA<PdfCombinerException>()),
       );
     }, timeout: Timeout.none);
 
@@ -387,17 +371,13 @@ void main() {
           outputPath: outputPath,
         ),
         throwsA(
-          anyOf(
-            isA<PdfCombinerException>().having(
-              (e) => e.message,
-              'message',
-              anyOf(
-                contains('does not exist'),
-                contains('PathNotFoundException'),
-              ),
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            anyOf(
+              contains('does not exist'),
+              contains('PathNotFoundException'),
             ),
-            isA<PathNotFoundException>(),
-            isA<FileSystemException>(),
           ),
         ),
       );
@@ -417,17 +397,13 @@ void main() {
           outputPath: outputPath,
         ),
         throwsA(
-          anyOf(
-            isA<PdfCombinerException>().having(
-              (e) => e.message,
-              'message',
-              anyOf(
-                contains('does not exist'),
-                contains('PathNotFoundException'),
-              ),
+          isA<PdfCombinerException>().having(
+            (e) => e.message,
+            'message',
+            anyOf(
+              contains('does not exist'),
+              contains('PathNotFoundException'),
             ),
-            isA<PathNotFoundException>(),
-            isA<FileSystemException>(),
           ),
         ),
       );
