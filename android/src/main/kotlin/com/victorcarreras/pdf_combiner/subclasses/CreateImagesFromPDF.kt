@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
 
 class ImageFromPdfConfig(
     val rescale: ImageScale,
@@ -52,7 +51,20 @@ class CreateImagesFromPDF(private val result: MethodChannel.Result) {
                         )
                         for (pageIndex in 0 until pageCount) {
                             val page = renderer.openPage(pageIndex)
-                            var bitmap = createBitmap(page.width, page.height)
+                            var targetWidth = config.rescale.maxWidth
+                            var targetHeight = config.rescale.maxHeight
+                            // A side set to 0 follows the aspect ratio of the page.
+                            if (targetWidth == 0 && targetHeight == 0) {
+                                targetWidth = page.width
+                                targetHeight = page.height
+                            } else if (targetHeight == 0) {
+                                targetHeight = (targetWidth * page.height / page.width).coerceAtLeast(1)
+                            } else if (targetWidth == 0) {
+                                targetWidth = (targetHeight * page.width / page.height).coerceAtLeast(1)
+                            }
+                            // The page is rendered at its final size, as scaling it
+                            // afterwards would blur the enlarged ones.
+                            val bitmap = createBitmap(targetWidth, targetHeight)
                             // PdfRenderer draws on a transparent background.
                             bitmap.eraseColor(Color.WHITE)
                             page.render(
@@ -61,21 +73,6 @@ class CreateImagesFromPDF(private val result: MethodChannel.Result) {
                                 null,
                                 PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY
                             )
-                            var targetWidth = config.rescale.maxWidth
-                            var targetHeight = config.rescale.maxHeight
-                            // A side set to 0 follows the aspect ratio of the page.
-                            if (targetWidth > 0 && targetHeight == 0) {
-                                targetHeight = (targetWidth * page.height / page.width).coerceAtLeast(1)
-                            } else if (targetHeight > 0 && targetWidth == 0) {
-                                targetWidth = (targetHeight * page.width / page.height).coerceAtLeast(1)
-                            }
-                            if (targetWidth > 0 && targetHeight > 0) {
-                                val scaledBitmap = bitmap.scale(targetWidth, targetHeight)
-                                if (scaledBitmap != bitmap) {
-                                    bitmap.recycle()
-                                }
-                                bitmap = scaledBitmap
-                            }
                             val imageName = "image_${pageIndex + 1}.${config.format}"
 
                             withContext(Dispatchers.IO) {
@@ -95,11 +92,7 @@ class CreateImagesFromPDF(private val result: MethodChannel.Result) {
 
                         if (config.createOneImage) {
                             val filepath = File(outputPath, "image.${config.format}").absolutePath
-                            val mergedBitmap = mergeThemAll(
-                                pdfImages,
-                                config.rescale.maxWidth,
-                                config.rescale.maxHeight
-                            )
+                            val mergedBitmap = mergeThemAll(pdfImages)
                             if (mergedBitmap != null) {
                                 withContext(Dispatchers.IO) {
                                     FileOutputStream(filepath).use { out ->
@@ -131,28 +124,20 @@ class CreateImagesFromPDF(private val result: MethodChannel.Result) {
         }
     }
 
-    private fun mergeThemAll(
-        orderImagesList: List<Bitmap>, maxWidth: Int, maxHeight: Int
-    ): Bitmap? {
+    private fun mergeThemAll(orderImagesList: List<Bitmap>): Bitmap? {
         if (orderImagesList.isEmpty()) return null
-        
-        val targetWidth = if (maxWidth > 0) maxWidth else orderImagesList.maxOf { it.width }
-        val totalHeight = if (maxHeight > 0) {
-            maxHeight * orderImagesList.size
-        } else {
+
+        val result = createBitmap(
+            orderImagesList.maxOf { it.width },
             orderImagesList.sumOf { it.height }
-        }
-        
-        val result = createBitmap(targetWidth, totalHeight, Bitmap.Config.RGB_565)
+        )
+        result.eraseColor(Color.WHITE)
         val canvas = Canvas(result)
         val paint = Paint()
         var chunkHeightCal = 0
-        for (i in orderImagesList.indices) {
-            val bitmap = orderImagesList[i]
-            canvas.drawBitmap(
-                bitmap, 0F, chunkHeightCal.toFloat(), paint
-            )
-            chunkHeightCal += if (maxHeight > 0) maxHeight else bitmap.height
+        for (bitmap in orderImagesList) {
+            canvas.drawBitmap(bitmap, 0F, chunkHeightCal.toFloat(), paint)
+            chunkHeightCal += bitmap.height
         }
         return result
     }

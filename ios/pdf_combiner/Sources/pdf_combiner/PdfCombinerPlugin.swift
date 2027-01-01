@@ -62,11 +62,6 @@ public class PdfCombinerPlugin: NSObject, FlutterPlugin {
 
 //MARK: - Main functions
 private extension PdfCombinerPlugin {
-    struct ImagePage {
-        let page: Int
-        let image: UIImage
-    }
-    
     //MARK: Merge Pdfs
     func mergeMultiplePDF(args: Dictionary<String, Any>, completionHandler: @escaping (Result<String, PDFCombinerErrors>) -> Void) {
         guard let paths = args["paths"] as? [String],
@@ -158,74 +153,41 @@ private extension PdfCombinerPlugin {
         let isJpeg = format == "jpg"
         let compressionQuality = CGFloat(quality) / 100.0
         var pdfImagesPath: [String] = []
-        var imagePages: [ImagePage] = []
-        let group = DispatchGroup()
+        var images: [UIImage] = []
 
         for pageNumber in 0..<min(pdfDocument.pageCount, maxPages) {
-            autoreleasepool {
-                group.enter()
-                guard let pdfPage = pdfDocument.page(at: pageNumber) else {
-                    group.leave(); return
+            let failure: PDFCombinerErrors? = autoreleasepool {
+                guard let pdfPage = pdfDocument.page(at: pageNumber),
+                      let image = render(pdfPage, width: width, height: height)
+                else { return .cannotReadFile(path) }
+
+                if createOneImage {
+                    images.append(image)
+                    return nil
                 }
-                
-                let mediaBoxRect = pdfPage.bounds(for: .mediaBox)
-                let renderSize = mediaBoxRect.size
-                
-                let renderer = UIGraphicsImageRenderer(size: renderSize)
-                let image = renderer.image { context in
-                    UIColor.white.set()
-                    context.fill(CGRect(origin: .zero, size: renderSize))
-                    let cgContext = context.cgContext
-                    cgContext.translateBy(x: 0.0, y: renderSize.height)
-                    cgContext.scaleBy(x: 1, y: -1)
-                    
-                    pdfPage.draw(with: .mediaBox, to: cgContext)
-                }
-                
-                var resizedImage = image
-                if width > 0 || height > 0 {
-                    // A side set to 0 follows the aspect ratio of the page.
-                    let ratio = renderSize.height / renderSize.width
-                    let targetWidth = width > 0 ? width : max(1, Int(CGFloat(height) / ratio))
-                    let targetHeight = height > 0 ? height : max(1, Int(CGFloat(width) * ratio))
-                    resizedImage = image.resize(width: targetWidth, height: targetHeight)
-                }
-                
-                if !createOneImage {
-                    if let fileURL = createFileName(path: outputDirPath, with: pageNumber, format: format),
-                       let data = isJpeg ? resizedImage.jpegData(compressionQuality: compressionQuality) : resizedImage.pngData() {
-                        do {
-                            try data.write(to: fileURL)
-                            pdfImagesPath.append(fileURL.relativePath)
-                        } catch { }
-                    }
-                } else {
-                    imagePages.append(.init(page: pageNumber, image: resizedImage))
-                }
-                group.leave()
+                guard let fileURL = createFileName(path: outputDirPath, with: pageNumber, format: format),
+                      save(image, to: fileURL, asJpeg: isJpeg, quality: compressionQuality)
+                else { return .cannotWriteFile(outputDirPath) }
+                pdfImagesPath.append(fileURL.relativePath)
+                return nil
+            }
+            if let failure {
+                completionHandler(.failure(failure)); return
             }
         }
 
-        group.notify(queue: .global()) { [weak self] in
-            if createOneImage {
-                let images = imagePages.sorted { $0.page < $1.page }.map(\.self.image)
-                guard let image = UIImage.mergeVertically(images : images) else {
-                    completionHandler(.failure(PDFCombinerErrors.generatePDFFailed)); return
-                }
-
-                if let fileURL = self?.createFileName(path: outputDirPath, format: format),
-                   let data = isJpeg ? image.jpegData(compressionQuality: compressionQuality) : image.pngData() {
-                    pdfImagesPath.append(fileURL.relativePath)
-                    do {
-                        try data.write(to: fileURL)
-                    } catch {
-                        completionHandler(.failure(PDFCombinerErrors.cannotWriteFile(fileURL.absoluteString))); return
-                    }
-                    
-                }
+        if createOneImage {
+            guard let image = UIImage.mergeVertically(images: images) else {
+                completionHandler(.failure(PDFCombinerErrors.generatePDFFailed)); return
             }
-            completionHandler(.success(pdfImagesPath))
+            guard let fileURL = createFileName(path: outputDirPath, format: format),
+                  save(image, to: fileURL, asJpeg: isJpeg, quality: compressionQuality)
+            else {
+                completionHandler(.failure(PDFCombinerErrors.cannotWriteFile(outputDirPath))); return
+            }
+            pdfImagesPath.append(fileURL.relativePath)
         }
+        completionHandler(.success(pdfImagesPath))
     }
 }
 
@@ -267,6 +229,51 @@ private extension PdfCombinerPlugin {
         
     }
     
+    /// Size in pixels of the image of a page. A side set to 0 follows the aspect
+    /// ratio of the page, and both set to 0 mean one pixel per point.
+    func pixelSize(of pageSize: CGSize, width: Int, height: Int) -> CGSize {
+        if width > 0 && height > 0 {
+            return CGSize(width: width, height: height)
+        }
+        let ratio = pageSize.height / pageSize.width
+        if width > 0 {
+            return CGSize(width: width, height: max(1, Int(CGFloat(width) * ratio)))
+        }
+        if height > 0 {
+            return CGSize(width: max(1, Int(CGFloat(height) / ratio)), height: height)
+        }
+        return CGSize(width: max(1, Int(pageSize.width)), height: max(1, Int(pageSize.height)))
+    }
+
+    /// Size of the page as it is displayed, that is, with its rotation applied.
+    func displaySize(of page: PDFPage) -> CGSize {
+        let bounds = page.bounds(for: .mediaBox)
+        return page.rotation % 180 == 0
+            ? bounds.size
+            : CGSize(width: bounds.height, height: bounds.width)
+    }
+
+    func render(_ page: PDFPage, width: Int, height: Int) -> UIImage? {
+        let pageSize = displaySize(of: page)
+        let size = pixelSize(of: pageSize, width: width, height: height)
+
+        return UIGraphicsImageRenderer(size: size, format: .pixels).image { context in
+            UIColor.white.set()
+            context.fill(CGRect(origin: .zero, size: size))
+            let cgContext = context.cgContext
+            cgContext.translateBy(x: 0.0, y: size.height)
+            cgContext.scaleBy(x: size.width / pageSize.width, y: -size.height / pageSize.height)
+            page.draw(with: .mediaBox, to: cgContext)
+        }
+    }
+
+    func save(_ image: UIImage, to url: URL, asJpeg: Bool, quality: CGFloat) -> Bool {
+        guard let data = asJpeg ? image.jpegData(compressionQuality: quality) : image.pngData() else {
+            return false
+        }
+        return (try? data.write(to: url)) != nil
+    }
+
     func createFileName(path: String, with index: Int? = nil, format: String) -> URL? {
         var basePath = URL(fileURLWithPath: path)
         guard let index else {

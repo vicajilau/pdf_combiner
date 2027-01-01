@@ -30,18 +30,19 @@ extension NSImage {
             return nil
         }
 
-        var runningHeight: CGFloat = .zero
+        // The origin of the context is at the bottom, so the first image starts at the top.
+        var remainingHeight = maxHeight
         for image in images {
             var imageRect = CGRect(origin: .zero, size: image.size)
             let imageRef = image.cgImage(forProposedRect: &imageRect, context: nil, hints: nil)
              if let inputCGImage = imageRef  {
+                remainingHeight -= image.size.height
                 context.draw(inputCGImage,
                              in: CGRect(x: CGFloat(0),
-                                        y: runningHeight,
+                                        y: remainingHeight,
                                         width: image.size.width,
                                         height: image.size.height),
                              byTiling: false)
-                runningHeight += image.size.height
              }
         }
 
@@ -151,7 +152,7 @@ extension NSImage {
         guard let tiffData = tiffRepresentation,
               let bitmap = NSBitmapImageRep(data: tiffData),
               let data = bitmap.representation(using: asJpeg ? .jpeg : .png, properties: [.compressionFactor: quality])
-        else { return }
+        else { throw CocoaError(.fileWriteUnknown) }
         
         try data.write(to: path)
     }

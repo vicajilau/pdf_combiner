@@ -69,7 +69,7 @@ extension UIImage {
                                        height: CGFloat(actualHeight)))
         let newSize = AVMakeRect(aspectRatio: size, insideRect: rect).size
         
-        let renderer = UIGraphicsImageRenderer(size: newSize)
+        let renderer = UIGraphicsImageRenderer(size: newSize, format: .pixels)
         return renderer.image { _ in
             draw(in: CGRect(origin: .zero, size: newSize))
         }
@@ -83,7 +83,7 @@ extension UIImage {
     /// - Returns: New resized image
     func resize(width: Int, height: Int) -> UIImage {
         let targetSize = CGSize(width: width, height: height)
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: .pixels)
         return renderer.image { _ in
                 self.draw(in: CGRect(origin: .zero, size: targetSize))
         }
@@ -98,9 +98,19 @@ extension UIImage {
         let scaleFactor = CGFloat(width) / size.width
         let newSize = CGSize(width: size.width * scaleFactor,
                              height: size.height * scaleFactor)
-        let renderer = UIGraphicsImageRenderer(size: newSize)
+        let renderer = UIGraphicsImageRenderer(size: newSize, format: .pixels)
         return renderer.image { _ in
             draw(in: CGRect(origin: .zero, size: newSize))
         }
+    }
+}
+
+extension UIGraphicsImageRendererFormat {
+    /// One pixel per point. The default format uses the scale of the screen,
+    /// which would make an image of 200 points 600 pixels wide on most iPhones.
+    static var pixels: UIGraphicsImageRendererFormat {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return format
     }
 }
