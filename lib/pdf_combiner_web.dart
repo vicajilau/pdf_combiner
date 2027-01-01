@@ -1,11 +1,10 @@
-import 'dart:async';
 import 'dart:js_interop';
 
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:pdf_combiner/models/merge_input.dart';
 import 'package:pdf_combiner/web/list_to_js_array_extension.dart';
 import 'package:pdf_combiner/web/pdf_combiner_web_bindings.dart';
-import 'package:web/web.dart';
+import 'package:pdf_combiner/web/script_loader.dart';
 
 import 'communication/pdf_combiner_platform_interface.dart';
 import 'models/image_from_pdf_config.dart';
@@ -18,8 +17,6 @@ import 'utils/document_utils.dart';
 class PdfCombinerWeb extends PdfCombinerPlatform {
   PdfCombinerWeb();
 
-  static Future<void>? _scriptsLoadFuture;
-
   /// Registers the PdfCombinerWeb instance as the platform implementation.
   /// This method is called by the Flutter framework to link the platform interface
   /// with the web implementation.
@@ -31,50 +28,13 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
     PdfCombinerPlatform.instance = PdfCombinerWeb();
   }
 
-  static Future<void> _ensureScriptsLoaded() {
-    if (_scriptsLoadFuture != null) {
-      return _scriptsLoadFuture!;
-    }
-
-    final completer = Completer<void>();
-    _scriptsLoadFuture = completer.future;
-
+  static Future<void> _ensureScriptsLoaded() async {
     final scripts = [
       'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
       'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js',
       'assets/packages/pdf_combiner/lib/web/assets/js/pdf_combiner.js',
     ];
-
-    int loadedCount = 0;
-
-    void checkDone() {
-      loadedCount++;
-      if (loadedCount == scripts.length) {
-        if (!completer.isCompleted) completer.complete();
-      }
-    }
-
-    for (final src in scripts) {
-      final script = document.createElement('script') as HTMLScriptElement;
-      script.src = src;
-      script.type = 'text/javascript';
-
-      script.onload = (() {
-        checkDone();
-      }).toJS;
-
-      script.onerror = ((Event _) {
-        if (!completer.isCompleted) {
-          completer.completeError(
-            Exception('Failed to load dependency script: $src'),
-          );
-        }
-      }).toJS;
-
-      document.head?.appendChild(script);
-    }
-
-    return _scriptsLoadFuture!;
+    await Future.wait(scripts.map(loadScript));
   }
 
   /// Merges multiple PDF files into a single PDF.
@@ -152,7 +112,7 @@ class PdfCombinerWeb extends PdfCombinerPlatform {
   /// - `config`: A configuration object that specifies how to process the images.
   ///   - `rescale`: The scaling configuration for the images (default is the original image).
   ///   - `format`: The file format of the images (default is `ImageFormat.png()`).
-  ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `true`).
+  ///   - `createOneImage`: Indicates whether to create a single image or separate images for each page (default is `false`).
   ///
   /// Returns:
   /// - A `Future<List<String>?>` representing a list of image file paths. If the operation

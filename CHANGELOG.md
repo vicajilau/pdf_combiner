@@ -16,12 +16,18 @@
 
 * **Security:** updated PDF.js from 2.16.105 to 6.5.438, which fixes [CVE-2024-4367](https://github.com/mozilla/pdf.js/security/advisories/GHSA-wgrm-67xf-hhpq) (arbitrary JavaScript execution when opening a malicious PDF). It is now loaded from `cdn.jsdelivr.net`.
 * Pinned `heic2any` to 0.0.4.
+* If one of the scripts fails to load, for example because of a network error, the next operation tries again. It used to keep failing until the page was reloaded.
 
 ### Images from PDF
 
 * `rescale` with one side set to `0` now keeps the aspect ratio of each page, for example to build thumbnails.
 * `rescale` now takes effect on web. It was ignored there.
 * Pages are rendered on a white background on Android and Linux instead of a transparent one.
+* iOS and macOS produce images of the requested size. They were multiplied by the scale of the screen, for example by 3 on most iPhones.
+* Enlarged pages are sharp on Android, iOS and macOS. They were rendered small and then stretched.
+* Fixed rotated pages on iOS and macOS, which were cut off.
+* Fixed the order of the pages in a single image on macOS, where the first one was at the bottom.
+* Single images keep their full color on Android instead of being reduced to 16 bits.
 
 ### API
 
