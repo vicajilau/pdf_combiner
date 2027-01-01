@@ -8,6 +8,13 @@ import 'package:pdf_combiner/models/pdf_from_multiple_image_config.dart';
 import 'package:pdf_combiner/responses/pdf_combiner_messages.dart';
 import 'package:pdf_combiner/utils/document_utils.dart';
 
+export 'package:pdf_combiner/exception/pdf_combiner_exception.dart';
+export 'package:pdf_combiner/models/image_compression.dart';
+export 'package:pdf_combiner/models/image_from_pdf_config.dart';
+export 'package:pdf_combiner/models/image_scale.dart';
+export 'package:pdf_combiner/models/merge_input.dart';
+export 'package:pdf_combiner/models/pdf_from_multiple_image_config.dart';
+
 /// The `PdfCombiner` class provides functionality for combining multiple PDF files.
 ///
 /// It communicates with the platform-specific implementation of the PDF combiner using

@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://pub.dev/packages/pdf_combiner">
-    <img src="https://raw.githubusercontent.com/vicajilau/pdf_combiner/main/.github/assets/pdf_combiner.png" height="200" alt="PDF Combiner Logo">
+    <img src="https://raw.githubusercontent.com/vicajilau/pdf_combiner/main/.github/assets/pdf_combiner.png" height="100" alt="PDF Combiner Logo">
   </a>
   <h1 align="center">PDF Combiner</h1>
 </p>
@@ -20,6 +20,42 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://pub.dev/packages/pdf_combiner/score">
+    <img src="https://img.shields.io/pub/points/pdf_combiner?labelColor=333940&logo=dart" alt="Pub Points">
+  </a>
+  <a href="https://pub.dev/packages/pdf_combiner/score">
+    <img src="https://img.shields.io/pub/likes/pdf_combiner?labelColor=333940&logo=dart" alt="Pub Likes">
+  </a>
+  <a href="https://pub.dev/packages/pdf_combiner/score">
+    <img src="https://img.shields.io/pub/dm/pdf_combiner?labelColor=333940&logo=dart" alt="Pub Monthly Downloads">
+  </a>
+  <a href="https://github.com/vicajilau/pdf_combiner/blob/main/LICENSE">
+    <img src="https://img.shields.io/github/license/vicajilau/pdf_combiner?labelColor=333940" alt="License">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://flutter.dev">
+    <img src="https://img.shields.io/badge/Flutter-%E2%89%A5%203.50-02569B?labelColor=333940&logo=flutter" alt="Flutter 3.50 or later">
+  </a>
+  <a href="https://pub.dev/packages/pdf_combiner">
+    <img src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Linux%20%7C%20macOS%20%7C%20Web%20%7C%20Windows-blue?labelColor=333940" alt="Supported Platforms">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/vicajilau/pdf_combiner/actions/workflows/linux_integration_test.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/vicajilau/pdf_combiner/linux_integration_test.yml?branch=main&label=Linux&labelColor=333940&logo=github" alt="Linux Integration Tests">
+  </a>
+  <a href="https://github.com/vicajilau/pdf_combiner/actions/workflows/macos_integration_test.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/vicajilau/pdf_combiner/macos_integration_test.yml?branch=main&label=macOS&labelColor=333940&logo=github" alt="macOS Integration Tests">
+  </a>
+  <a href="https://github.com/vicajilau/pdf_combiner/actions/workflows/windows_integration_test.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/vicajilau/pdf_combiner/windows_integration_test.yml?branch=main&label=Windows&labelColor=333940&logo=github" alt="Windows Integration Tests">
+  </a>
+</p>
+
 ## Overview
 
 **PDF Combiner** is a Flutter plugin designed for combining and manipulating PDF files. It supports multiple platforms including Android, iOS, Linux, macOS, Windows and web, enabling users to:
@@ -34,11 +70,32 @@
 - **Android**: PDF manipulation is done natively using `android.graphics` with Kotlin and [PDFBox](https://pdfbox.apache.org/) from Apache but only for merge PDF files.
 - **iOS and macOS**: PDF manipulation is done natively using Swift, with no external dependencies.
 - **Linux and Windows**: Employs [PDFium](https://pdfium.googlesource.com/pdfium/) from Google, a C++ library.
-- **Web**: Implements [PDFLib](https://pdf-lib.js.org/) in JavaScript for PDF manipulation.
+- **Web**: Uses [PDF-LIB](https://pdf-lib.js.org/) to create and merge PDFs, [PDF.js](https://mozilla.github.io/pdf.js/) to render pages and [heic2any](https://github.com/alexcorvi/heic2any) for HEIC images.
 
 ### Supported Platforms
 
-This plugin supports **Android**, **iOS**, **Linux**, **macOS** and **web** directly, no additional setup is required.
+No additional setup is required on any supported platform.
+
+| Platform | Notes |
+|----------|-------|
+| Android  | Android 5.0 (API 21) or later |
+| iOS      | iOS 12.0 or later |
+| macOS    | |
+| Linux    | x64 only |
+| Windows  | x64 only |
+| Web      | |
+
+Requires Flutter 3.50 / Dart 3.14 or later.
+
+## Installation
+
+```bash
+flutter pub add pdf_combiner
+```
+
+```dart
+import 'package:pdf_combiner/pdf_combiner.dart';
+```
 
 ### Supported Image Formats
 
@@ -48,9 +105,9 @@ The plugin supports the following image formats:
 - **PNG**
 - **HEIC**
 
-### Use HEIF on Linux
+### Use HEIC on Linux
 
-To use HEIF images on Linux, you need to install the `libheif-dev` library.
+To use HEIC images on Linux, you need to install the `libheif-dev` library.
 
 ```bash
 sudo apt-get install libheif-dev
@@ -319,10 +376,10 @@ Predefined Compression Levels
 The `ImageCompression` class provides three predefined quality levels:
 
 - **`ImageCompression.none`** (0) → No compression, highest quality, largest file size. (The default).
-- **`ImageCompression.low`** (30) → Minimal compression, highest quality, larger file size.
+- **`ImageCompression.low`** (30) → Minimal compression, high quality, larger file size.
 - **`ImageCompression.medium`** (60) → Balanced compression and image clarity.
 - **`ImageCompression.high`** (100) → High compression, lower quality, smaller file size.
-- **`ImageCompression.custom(int value)`** → Allows for custom quality levels between 1 and 100.
+- **`ImageCompression.custom(int value)`** → Allows for custom compression levels between 0 and 100.
 
 Summary of Supported Cases
 
@@ -332,7 +389,7 @@ Summary of Supported Cases
 | **Low**           | `30`        | `ImageCompression.low`        |
 | **Medium**        | `60`        | `ImageCompression.medium`     |
 | **High**          | `100`       | `ImageCompression.high`       |
-| **Custom**        | `1 - 100`   | `ImageCompression.custom(75)` |
+| **Custom**        | `0 - 100`   | `ImageCompression.custom(75)` |
 
 Example Usage:
 
@@ -474,5 +531,5 @@ For versions older than 3.3.0, follow these steps:
 
 ## Notes
 
-- No additional configuration is required for Android, iOS, or MacOS. Ensure the necessary dependencies for file selection and permissions are added to your project.
+- No additional configuration is required for Android, iOS, or macOS. Ensure the necessary dependencies for file selection and permissions are added to your project.
 - Since version 3.3.0, the `pdf_combiner.js` script is automatically loaded in the web platform, making manual inclusion unnecessary for newer versions.

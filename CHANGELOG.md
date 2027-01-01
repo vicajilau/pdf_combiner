@@ -1,5 +1,13 @@
 ## 6.4.0
 
+### API
+
+* `package:pdf_combiner/pdf_combiner.dart` now exports the models and `PdfCombinerException`, so a single import is enough.
+
+### Linux and Windows
+
+* Updated PDFium from 135.0.7033.0 to 162.0.8244.0.
+
 ### Android
 
 * Raised `compileSdk` to 36 and updated `kotlinx-coroutines` to 1.11.0.
@@ -10,6 +18,7 @@
 * Updated the minimum supported SDK version to Flutter 3.50/Dart 3.14.
 * Updated `file_magic_number` to 2.1.1 and `web` to 1.1.2.
 * Updated the example app to AGP 9.3.1, Gradle 9.5.0 and Kotlin 2.4.20 with built-in Kotlin enabled, and migrated it to `material_ui`.
+* Improved the README and updated the pub.dev topics.
 
 ## 6.3.0
 
