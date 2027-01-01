@@ -107,10 +107,10 @@ The plugin supports the following image formats:
 
 ### Use HEIC on Linux
 
-To use HEIC images on Linux, you need to install the `libheif-dev` library.
+To use HEIC images on Linux, you need to install the `libheif-dev` library and, on distributions that package its decoders separately, the HEVC decoder:
 
 ```bash
-sudo apt-get install libheif-dev
+sudo apt-get install libheif-dev libheif-plugin-libde265
 ```
 
 ## Features
